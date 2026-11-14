@@ -8,3 +8,6 @@ coverage/
 server/*.db
 .DS_Store
 Thumbs.db
+
+# Original, uncompressed 3D models (kept locally only; compressed copies live in public/assets/models)
+assets-source/
