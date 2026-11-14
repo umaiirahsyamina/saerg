@@ -1,0 +1,309 @@
+/* ------------------------------------------------------------------
+   HUD (CLAUDE.md Section 6): timer, exit code, objective, Breach Meter,
+   XP, hint button, controls strip, notices and the Tab progress panel.
+   ------------------------------------------------------------------ */
+
+/* The HUD and the crosshair layer cover the screen but let clicks through
+   to the game. Only real controls (the hint button) accept the mouse. */
+.hud,
+.walk-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-panel {
+  background: rgb(26 33 41 / 92%); /* --panel, slightly see-through */
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+
+.hud-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+/* ---------- Top left: timer + exit code, objective underneath ---------- */
+.hud-top-left {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+}
+
+.hud-status {
+  display: flex;
+  gap: 20px;
+}
+
+.hud-timer {
+  font-family: var(--font-mono);
+  font-size: 1.9rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* Timer not counting (tutorial, pause, debrief): dimmed. */
+.hud-timer.is-stopped {
+  color: var(--text-muted);
+}
+
+/* Under 3:00: red and pulsing. */
+.hud-timer.is-low {
+  color: var(--danger);
+  animation: hud-pulse 1s ease-in-out infinite;
+}
+
+@keyframes hud-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.hud-code {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-code-slot {
+  width: 24px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.hud-code-slot.is-earned {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.hud-objective-text {
+  font-size: 0.95rem;
+  line-height: 1.35;
+}
+
+/* One flash when the player tries a later scenario's object. */
+.hud-objective.is-flashing {
+  animation: hud-flash 0.9s ease-out;
+}
+
+@keyframes hud-flash {
+  0%,
+  40% {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgb(242 169 59 / 45%);
+  }
+}
+
+/* ---------- Top right: Breach Meter + XP ---------- */
+.hud-top-right {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 20px;
+}
+
+.hud-breach {
+  display: flex;
+  gap: 5px;
+}
+
+.hud-breach-bar {
+  width: 34px;
+  height: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+}
+
+.hud-breach-bar.is-filled {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.hud-xp-block {
+  text-align: right;
+}
+
+.hud-xp {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* ---------- Bottom: controls strip and hint button ---------- */
+.hud-controls {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  padding: 6px 10px;
+  background: rgb(15 20 25 / 75%);
+  border-radius: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.hud-hint {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-hint:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+/* Greyed out at 0 hints, or when a hint cannot be used right now. */
+.hud-hint:disabled {
+  color: var(--text-muted);
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.hud-hint kbd,
+.hud-progress kbd {
+  min-width: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--accent);
+}
+
+.hud-hint:disabled kbd {
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+}
+
+/* ---------- Notices and PA announcements ---------- */
+.hud-notice {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+}
+
+.hud-pa {
+  position: absolute;
+  bottom: 14%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(42ch, calc(100vw - 32px));
+  padding: 10px 18px;
+  background: rgb(15 20 25 / 88%);
+  border-radius: 8px;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+/* Speaker name in amber, as for subtitles (Section 10). */
+.hud-pa-speaker {
+  margin-right: 8px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ---------- Tab: badges / progress panel ---------- */
+.hud-progress {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px));
+}
+
+.hud-progress h2 {
+  margin: 0 0 14px;
+  font-size: 1.2rem;
+}
+
+.hud-badges {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hud-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.hud-badge strong {
+  font-size: 0.9rem;
+}
+
+.hud-badge em {
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+/* Earned badges are shown in colour, missed ones stay grey. */
+.hud-badge.is-earned {
+  border-color: var(--good);
+}
+
+.hud-badge.is-earned strong,
+.hud-badge.is-earned em {
+  color: var(--good);
+}
+
+.hud-progress-close {
+  margin: 14px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* People who ask their system for less motion get no pulsing or flashing. */
+@media (prefers-reduced-motion: reduce) {
+  .hud-timer.is-low,
+  .hud-objective.is-flashing {
+    animation: none;
+  }
+}

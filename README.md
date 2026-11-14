@@ -59,6 +59,20 @@ server reloads. Open the game with `?debug=1` to see your position (x, z) and th
 - `npm test` checks that every file named in `assets.json` exists.
 - Original, uncompressed models are kept locally in `assets-source/` (not in Git).
 
+## Debug panel
+
+Open the game with `?debug=1` to get a panel that can jump to any state or scenario, apply a
+safe / partly / unsafe outcome, add a breach, use a hint and set the timer.
+
+A test case can also be opened with one link by adding `&do=` and a list of commands:
+
+```
+http://localhost:5173/?debug=1&do=lockdown,safe,unsafe,time:185
+```
+
+Commands: `lockdown`, `scenario:N` (1 to 6), `safe`, `partly`, `unsafe`, `breach`, `hint`,
+`time:SECONDS`, `code` (enter the exit code), `state:NAME`, `progress`, `pause`, `reset`.
+
 ## Third-party assets
 
 - **Daniel (also reused as the courier):** "company employee" by alyzaak (CC-BY-4.0), a Ready

@@ -43,6 +43,8 @@ export class PlayerController {
   readonly camera: FreeCamera;
   /** Set to false to stop the player moving and looking (used by overlays later). */
   enabled = true;
+  /** Mouse-look speed from the Settings menu. 1 is the default. */
+  sensitivityMultiplier = 1;
 
   private readonly body: Mesh;
   private readonly keysDown = new Set<string>();
@@ -82,6 +84,24 @@ export class PlayerController {
     return document.pointerLockElement === this.canvas;
   }
 
+  /**
+   * Asks the browser to capture the mouse. Browsers only allow this right after
+   * a click, and refuse for about a second after the player pressed Esc; a
+   * refusal is harmless because the "Click to look around" hint stays visible.
+   */
+  lockPointer(): void {
+    if (this.isPointerLocked) {
+      return;
+    }
+    try {
+      // Newer browsers return a promise; older ones return nothing.
+      const request = this.canvas.requestPointerLock() as Promise<void> | undefined;
+      request?.catch(() => {});
+    } catch {
+      // Ignored for the reason above.
+    }
+  }
+
   /** Puts the player somewhere, looking at a point. */
   teleport(position: Vector3, lookAt: Vector3): void {
     this.body.position.set(position.x, this.settings.eyeHeight / 2, position.z);
@@ -94,8 +114,8 @@ export class PlayerController {
   private listenForInput(): void {
     // Clicking the game captures the mouse. The browser releases it again on Esc.
     this.canvas.addEventListener("click", () => {
-      if (this.enabled && !this.isPointerLocked) {
-        void this.canvas.requestPointerLock();
+      if (this.enabled) {
+        this.lockPointer();
       }
     });
 
@@ -103,8 +123,9 @@ export class PlayerController {
       if (!this.enabled || !this.isPointerLocked) {
         return;
       }
-      this.yaw += event.movementX * this.settings.mouseSensitivity;
-      this.pitch += event.movementY * this.settings.mouseSensitivity;
+      const sensitivity = this.settings.mouseSensitivity * this.sensitivityMultiplier;
+      this.yaw += event.movementX * sensitivity;
+      this.pitch += event.movementY * sensitivity;
       this.pitch = Math.min(MAX_PITCH, Math.max(-MAX_PITCH, this.pitch));
     });
 

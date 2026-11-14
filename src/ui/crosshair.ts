@@ -16,6 +16,8 @@ const HAND_ICON = `
 </svg>`;
 
 export interface CrosshairUi {
+  /** Show or hide the crosshair, prompt and hint together. */
+  setVisible(visible: boolean): void;
   /** Show the hand and the prompt for a target, or the plain dot for null. */
   setTarget(target: InteractTarget | null): void;
   /** Show or hide the "Click to look around" hint. */
@@ -51,9 +53,16 @@ export function createCrosshair(uiRoot: HTMLElement): CrosshairUi {
   toast.hidden = true;
   let toastTimer = 0;
 
-  uiRoot.append(crosshair, prompt, hint, toast);
+  // One container, so everything can be hidden together outside the 3D states.
+  const container = document.createElement("div");
+  container.className = "walk-ui";
+  container.append(crosshair, prompt, hint, toast);
+  uiRoot.append(container);
 
   return {
+    setVisible(visible: boolean): void {
+      container.hidden = !visible;
+    },
     setTarget(target: InteractTarget | null): void {
       crosshair.classList.toggle("is-hand", target !== null);
       prompt.hidden = target === null;

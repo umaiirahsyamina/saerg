@@ -10,5 +10,60 @@
     "clickToLook": "Click to look around",
     "clickToLookHint": "WASD to move · Mouse to look · E to interact · Esc to release the mouse",
     "interactKey": "E"
+  },
+  "hud": {
+    "timerLabel": "Lockdown",
+    "exitCodeLabel": "Exit code",
+    "breachLabel": "Breach meter",
+    "xpLabel": "XP",
+    "objective": "Objective {n} / {total}",
+    "tutorialObjectiveTitle": "Tutorial",
+    "tutorialObjective": "Walk to your desk and look around",
+    "exitCodeObjective": "Type the exit code on your workstation",
+    "hintButton": "Hint · {n} left · −{cost} s",
+    "hintKey": "H",
+    "controls": "WASD move · Mouse look · E interact · I inspect · H hint · Tab progress · Esc pause",
+    "notNow": "Not now. Finish your current check first.",
+    "hintUsed": "Hint used: −{cost} s",
+    "progressTitle": "Badges and progress",
+    "progressClose": "Press Tab to close",
+    "badgeEarned": "Earned",
+    "badgeLocked": "Not yet earned",
+    "bonusBadgeNote": "Awarded when you escape"
+  },
+  "pa": {
+    "speaker": "PA",
+    "lockdown": "Security lockdown in effect. A breach is suspected. Staff must pass six security checks to release the exit code.",
+    "threeMinutes": "Three minutes remaining",
+    "lifted": "Lockdown lifted."
+  },
+  "badges": {
+    "cleanEscape": { "name": "Clean Escape", "how": "Escape with 0 breaches" },
+    "speedEscaper": { "name": "Speed Escaper", "how": "Escape with more than 8:00 left" },
+    "reporter": { "name": "Reporter", "how": "Safe on the first try in all 6 checks" },
+    "scenarioHow": "Safe on the first try"
+  },
+  "pause": {
+    "title": "Paused",
+    "resume": "Resume",
+    "settings": "Settings",
+    "quit": "Quit",
+    "back": "Back",
+    "masterVolume": "Master volume",
+    "voiceVolume": "Voice volume",
+    "mouseSensitivity": "Mouse sensitivity",
+    "subtitles": "Subtitles",
+    "subtitleSize": "Subtitle size",
+    "subtitleSizes": { "small": "Small", "medium": "Medium", "large": "Large" },
+    "quitTitle": "Quit the game?",
+    "quitBody": "Your progress in this session will end.",
+    "quitConfirm": "Yes, quit",
+    "quitCancel": "Keep playing"
+  },
+  "endings": {
+    "clean": "Clean Escape",
+    "escaped": "Escaped",
+    "failed": "Lockdown Failed",
+    "quit": "Session ended"
   }
 }

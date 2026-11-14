@@ -1,0 +1,181 @@
+/* ------------------------------------------------------------------
+   Pause menu, shared menu buttons, the temporary state stub and the
+   debug panel.
+   ------------------------------------------------------------------ */
+
+/* ---------- Shared button: every menu button looks the same ---------- */
+.menu-button {
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 18px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.menu-button:hover {
+  border-color: var(--accent);
+}
+
+/* ---------- Pause menu ---------- */
+.pause-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(15 20 25 / 70%);
+}
+
+.pause-dialog {
+  width: min(420px, calc(100vw - 32px));
+}
+
+.pause-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pause-page h2 {
+  margin: 0 0 6px;
+  font-size: 1.4rem;
+}
+
+.pause-text {
+  margin: 0 0 6px;
+  color: var(--text-muted);
+}
+
+.pause-row {
+  min-height: 44px;
+  display: grid;
+  grid-template-columns: 1fr 150px 48px;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+
+.pause-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+
+.pause-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+.pause-row select {
+  min-height: 36px;
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  color: var(--text);
+  font: inherit;
+}
+
+.pause-value {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* ---------- Temporary stand-in for Milestone 3 screens ---------- */
+.state-stub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.state-stub h1 {
+  font-family: var(--font-mono);
+}
+
+.state-stub-result {
+  margin: 0;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: left;
+  white-space: pre-wrap;
+}
+
+/* ---------- Debug panel (?debug=1) ---------- */
+.debug-panel {
+  position: absolute;
+  top: 84px;
+  right: 16px;
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: rgb(15 20 25 / 92%);
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+  font-size: 0.75rem;
+  z-index: 10; /* stays usable above the pause menu */
+}
+
+.debug-panel h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.debug-readout {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.debug-row {
+  display: flex;
+  gap: 4px;
+}
+
+.debug-row > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.debug-panel button,
+.debug-panel select,
+.debug-panel input[type="number"] {
+  padding: 5px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  color: var(--text);
+  font: inherit;
+}
+
+.debug-panel button {
+  cursor: pointer;
+}
+
+.debug-panel button:hover {
+  border-color: var(--accent);
+}
+
+.debug-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
