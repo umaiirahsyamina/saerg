@@ -53,7 +53,7 @@ Performance targets: at least 30 fps at 1080p on a laptop with integrated graphi
 ├─ .github/workflows/deploy.yml
 ├─ public/assets/
 │   ├─ models/                ← my .glb files
-│   ├─ textures/              ← poster_997.png etc.
+│   ├─ textures/              ← the 997 poster image etc.
 │   └─ audio/
 │       ├─ voice/             ← AIN_01.mp3 … DAN_06.mp3 (33 files, already made)
 │       └─ sfx/               ← optional, may be empty at first
@@ -87,7 +87,7 @@ My models are `.glb` files in `public/assets/models/`. **Before writing any scen
 | `secureDoor`, `badgeReader`, `wallPhone` | Server-room door, its reader, the security phone |
 | `itDropBox` | IT drop box beside the secure door |
 | `exitDoor`, `exitKeypad`, `lockdownLight` | Exit door, keypad, red light |
-| `pantry`, `posterFrame` | Pantry area and a frame for the 997 poster texture |
+| `posterFrame` | A frame on an office wall for the 997 poster texture (there is no pantry) |
 | `npcAina`, `npcCourier`, `npcDaniel` | Rigged characters (idle, walk, talk animations if available) |
 
 **NPCs:** for each NPC `.glb`, list its animation groups and map them to `idle`, `walk` and `talk` in `assets.json`. If an animation is missing, use idle and tell me.
@@ -97,7 +97,7 @@ My models are `.glb` files in `public/assets/models/`. **Before writing any scen
 - If my file names don't match, build the mapping in `voice.json` and `assets.json` rather than renaming files.
 - Show me the table, and ask about anything you can't match.
 
-The 997 awareness poster is `public/assets/textures/poster_997.png`. Put it on the `posterFrame` plane in the pantry as decoration. It isn't interactive.
+The 997 awareness poster is an image in `public/assets/textures/` (mapped in `assets.json`). Put it on the `posterFrame` plane on an office wall as decoration. It isn't interactive.
 
 ---
 
@@ -564,7 +564,7 @@ Do one at a time. Each ends with:
 | # | Milestone | Done when |
 |---|---|---|
 | M0 | Scaffold: Vite + TS + Babylon, folder structure, lint/format, Vitest, GitHub Actions deploy to Pages, empty scene with a "Hello SAERG" overlay | The live GitHub Pages URL shows the page |
-| M1 | World: fill `assets.json` from my files, load the office with a progress bar, first-person controller with collisions, interactables (look-at highlight + E prompt), placeholders for missing assets, 997 poster on the pantry wall | I can walk around the office and see prompts on all key objects |
+| M1 | World: fill `assets.json` from my files, load the office with a progress bar, first-person controller with collisions, interactables (look-at highlight + E prompt), placeholders for missing assets, 997 poster on an office wall | I can walk around the office and see prompts on all key objects |
 | M2 | Core logic: GameState machine, Timer, Scoring, Breach Meter, hints, endings logic, HUD, pause menu. Unit tests for timer, scoring (incl. retry rules) and all ending conditions. Debug panel at `?debug=1` (jump to any state/scenario, set timer, add breach, show FPS) | Tests pass. The HUD updates from the debug panel |
 | M3 | Screens: consent, title, how to play, quiz engine (Form A/B from JSON), choice panel, debrief, ending, feedback, thanks | I can click through the whole flow with scenarios stubbed |
 | M4 | ScenarioRunner + Scenarios 1–3 (email client, fake portal, WhatsApp chat, call screen, dialer) with inspect mode and red flags | Every option in S1–S3 reaches the correct outcome |

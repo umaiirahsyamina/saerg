@@ -72,8 +72,8 @@ body {
   padding: 24px 32px;
 }
 
-/* ---------- M0 "Hello SAERG" overlay ---------- */
-.hello-overlay {
+/* ---------- Centred message panel (e.g. the WebGL error) ---------- */
+.message-panel {
   position: absolute;
   top: 50%;
   left: 50%;
@@ -82,23 +82,177 @@ body {
   text-align: center;
 }
 
-.hello-overlay h1 {
+.message-panel h1 {
   margin: 0 0 8px;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 1.6rem;
 }
 
-.hello-overlay p {
+.message-panel p {
   margin: 0;
   color: var(--text-muted);
 }
 
-.hello-overlay .hello-label {
-  display: block;
-  margin-bottom: 12px;
+/* ---------- BOOT: loading screen ---------- */
+.loading-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--bg);
+}
+
+.loading-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+}
+
+.loading-bar {
+  width: min(420px, calc(100vw - 64px));
+  height: 10px;
+  appearance: none;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+/* The filled part of the bar needs one rule per browser engine. */
+.loading-bar::-webkit-progress-bar {
+  background: var(--panel);
+}
+
+.loading-bar::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.loading-bar::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.loading-percent {
+  margin: 0;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ---------- Crosshair ---------- */
+.crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   color: var(--accent);
+  pointer-events: none;
+}
+
+.crosshair-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 60%);
+}
+
+.crosshair-hand {
+  display: none;
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 80%));
+}
+
+/* Over an interactable object: hide the dot, show the hand. */
+.crosshair.is-hand .crosshair-dot {
+  display: none;
+}
+
+.crosshair.is-hand .crosshair-hand {
+  display: block;
+}
+
+/* ---------- Interact prompt: "E · Pick up USB drive" ---------- */
+.interact-prompt {
+  position: absolute;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 6px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.interact-prompt[hidden],
+.look-hint[hidden],
+.interact-toast[hidden] {
+  display: none;
+}
+
+.interact-prompt kbd {
+  min-width: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--accent);
+}
+
+/* ---------- "Click to look around" hint ---------- */
+.look-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 22px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.look-hint span {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Short confirmation message under the crosshair ---------- */
+.interact-toast {
+  position: absolute;
+  top: calc(50% + 40px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--good);
+  pointer-events: none;
+}
+
+/* ---------- Developer readout (?debug=1) ---------- */
+.debug-readout {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  padding: 6px 10px;
+  background: rgb(15 20 25 / 80%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  pointer-events: none;
 }

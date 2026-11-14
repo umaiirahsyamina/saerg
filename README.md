@@ -48,3 +48,25 @@ server/         analytics API (Express + SQLite), added in Milestone 7
 tests/          Vitest unit tests
 public/assets/  3D models, textures and audio
 ```
+
+## Changing the office layout
+
+Everything in the 3D office is listed in `src/data/assets.json`: which model file each object
+uses, where it stands and what its "E" prompt says. Edit the numbers there, save, and the dev
+server reloads. Open the game with `?debug=1` to see your position (x, z) and the frame rate.
+
+- A model that is missing or fails to load is replaced by a labelled pink box (and a console warning).
+- `npm test` checks that every file named in `assets.json` exists.
+- Original, uncompressed models are kept locally in `assets-source/` (not in Git).
+
+## Third-party assets
+
+- **Daniel (also reused as the courier):** "company employee" by alyzaak (CC-BY-4.0), a Ready
+  Player Me avatar: see `public/assets/models/daniel_employee.license.txt`.
+- **Aina:** Ready Player Me avatar.
+- **Animations** (`public/assets/models/animations/`): Ready Player Me Animation Library,
+  https://github.com/readyplayerme/animation-library. Licensed for use with Ready Player Me
+  avatars only; the files may not be redistributed separately from this project.
+- **Courier With Package** by restore50 (CC-BY-4.0): `public/assets/models/courier_package.license.txt`
+  (model kept for reference, not currently used in the game).
+- Other models were downloaded from Sketchfab; add their credits here before publishing the thesis.

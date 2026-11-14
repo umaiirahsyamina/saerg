@@ -1,0 +1,116 @@
+/**
+ * assetTypes.ts — TypeScript shapes for src/data/assets.json.
+ *
+ * The JSON file decides WHAT is in the office and WHERE. The code in this
+ * folder only knows HOW to load and place things. See the "_readme" lines at
+ * the top of assets.json for a plain-language description of each field.
+ */
+
+/** [x, y, z] in metres, or degrees when used as a rotation. */
+export type Vec3Tuple = [number, number, number];
+
+/** A box on the floor plan, in a model's own coordinates. */
+export interface Region {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+/** What the player sees when looking at an interactable object. */
+export interface InteractDef {
+  /** Text after the key, e.g. "Pick up USB drive" → "E · Pick up USB drive". */
+  prompt: string;
+  /** Small objects get an invisible, larger "hit box" of at least this size (metres). */
+  minHitSize?: number;
+}
+
+/** A labelled coloured box used when there is no model for an object. */
+export interface PlaceholderDef {
+  size: Vec3Tuple;
+  color: string;
+  label: string;
+}
+
+/** One entry of the "objects" list: a thing placed in the office. */
+export interface ObjectDef {
+  /** Logical ID from CLAUDE.md Section 4 (or a decoration name). */
+  id: string;
+  description?: string;
+
+  // ---- Where the geometry comes from (exactly one of these) ----
+  /** Key in the "models" table. */
+  model?: string;
+  /** This object is a piece of another, already placed, object. */
+  partOf?: string;
+  /** This ID is just another name for an existing object. */
+  aliasOf?: string;
+  /** Simple geometry made in code. */
+  builtin?: "phone" | "poster";
+  /** Labelled box. */
+  placeholder?: PlaceholderDef;
+
+  // ---- Which parts of the model to keep ----
+  region?: Region;
+  /** Regular expression tested against the names of a mesh and its parents. */
+  nodes?: string;
+
+  // ---- Placement ----
+  /**
+   * The point of the model that is put at `position`:
+   * "bottom" (default) = centre of its base, "center" = its middle,
+   * or an explicit point in the model's own coordinates.
+   */
+  anchor?: "bottom" | "center" | Vec3Tuple;
+  /** Scale the model so its largest side is this many metres. */
+  fitSize?: number;
+  position?: Vec3Tuple;
+  /** Degrees around the x, y and z axes. */
+  rotation?: Vec3Tuple;
+
+  // ---- Behaviour ----
+  /** The player cannot walk through it. */
+  collide?: boolean;
+  /** It will be moved during the game, so it must not be "frozen" for performance. */
+  movable?: boolean;
+  interact?: InteractDef;
+
+  // ---- Only for builtin "poster" ----
+  /** Key in the "textures" table. */
+  texture?: string;
+  /** [width, height] in metres. */
+  size?: [number, number];
+}
+
+/** Which animation file to use for each NPC action. Values are keys in "models". */
+export interface NpcAnimations {
+  idle: string;
+  walk: string;
+  talk: string;
+}
+
+/** One entry of the "npcs" list. */
+export interface NpcDef {
+  id: string;
+  description?: string;
+  model: string;
+  animations: NpcAnimations;
+  position: Vec3Tuple;
+  /** Degrees. 0 = facing north (+z). */
+  rotationY: number;
+  /** Recolour some materials (used to turn Daniel's avatar into the courier). */
+  tint?: { material: string; color: string }[];
+  /** Hide meshes whose material name contains one of these words. */
+  hideMaterials?: string[];
+  /** A prop attached to one of the skeleton's bones. */
+  carry?: { model: string; fitSize: number; bone: string; offset: Vec3Tuple };
+}
+
+/** The whole assets.json file. */
+export interface AssetsFile {
+  paths: { models: string; textures: string };
+  models: Record<string, string>;
+  textures: Record<string, string>;
+  objects: ObjectDef[];
+  npcs: NpcDef[];
+}

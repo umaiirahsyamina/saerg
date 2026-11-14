@@ -2,16 +2,21 @@
  * main.ts — entry point. Runs once when the page loads.
  *
  * 1. Find the canvas and the UI layer in index.html.
- * 2. Start the Babylon.js engine and create the scene.
- * 3. Start the render loop (draws one frame, many times per second).
- * 4. Show the Milestone 0 "Hello SAERG" overlay.
+ * 2. Start the Babylon.js engine (or show a friendly message if WebGL is missing).
+ * 3. Show the loading screen and build the 3D world.
+ * 4. Connect the world to the small walking-around UI (crosshair and prompts).
  */
+import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 
 import "./styles/main.css";
 import { DEBUG_FLAGS } from "./config";
-import { createScene } from "./world/createScene";
-import { showHelloOverlay, showWebGLError } from "./ui/helloOverlay";
+import { createCrosshair } from "./ui/crosshair";
+import { showDebugReadout } from "./ui/debugReadout";
+import { showLoadingScreen } from "./ui/loadingScreen";
+import { showWebGLError } from "./ui/webglError";
+import { createWorld } from "./world/createWorld";
 
 /** Looks up an element by id and stops with a clear error if index.html is missing it. */
 function getRequiredElement<T extends HTMLElement>(id: string): T {
@@ -22,7 +27,7 @@ function getRequiredElement<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
-function start(): void {
+async function start(): Promise<void> {
   const canvas = getRequiredElement<HTMLCanvasElement>("game-canvas");
   const uiRoot = getRequiredElement<HTMLDivElement>("ui-root");
 
@@ -36,18 +41,50 @@ function start(): void {
     showWebGLError(uiRoot);
     return;
   }
-
-  const scene = createScene(engine);
-
-  // Draw the scene every frame, and keep the canvas sharp when the window is resized.
-  engine.runRenderLoop(() => scene.render());
   window.addEventListener("resize", () => engine.resize());
 
-  showHelloOverlay(uiRoot);
+  // BOOT: download the models while the bar fills up.
+  const loading = showLoadingScreen(uiRoot);
+  const world = await createWorld(engine, canvas, (fraction) => loading.setProgress(fraction));
+  await world.scene.whenReadyAsync();
+  loading.hide();
+
+  // Walking-around UI.
+  const crosshair = createCrosshair(uiRoot);
+  world.interactables.onTargetChange = (target) => crosshair.setTarget(target);
+  world.interactables.onInteract = (id) => {
+    // Milestone 1 only confirms the interaction. Scenarios take over in Milestone 4.
+    console.info(`[SAERG] Interacted with "${id}"`);
+    crosshair.flash(`Interacted: ${id}`);
+  };
+  crosshair.setPointerLocked(world.player.isPointerLocked);
+  document.addEventListener("pointerlockchange", () =>
+    crosshair.setPointerLocked(world.player.isPointerLocked),
+  );
 
   if (DEBUG_FLAGS.debug) {
-    console.info("[SAERG] Debug mode is on (the debug panel arrives in Milestone 2).");
+    showDebugReadout(uiRoot, world);
+    // Developer shortcut: ?debug=1&cam=x,z,lookX,lookY,lookZ starts the player elsewhere.
+    const cam = new URLSearchParams(window.location.search).get("cam")?.split(",").map(Number);
+    if (cam && cam.length === 5 && cam.every((value) => Number.isFinite(value))) {
+      world.player.teleport(new Vector3(cam[0], 0, cam[1]), new Vector3(cam[2], cam[3], cam[4]));
+      crosshair.setPointerLocked(true); // hide the hint so the view is clear
+    }
+    // Developer shortcut: ?debug=1&overview=1 shows the room from above (through the ceiling).
+    if (new URLSearchParams(window.location.search).has("overview")) {
+      const overview = new FreeCamera("overviewCamera", new Vector3(0, 11, -0.01), world.scene);
+      overview.setTarget(Vector3.Zero());
+      world.scene.activeCamera = overview;
+      world.scene.meshes
+        .filter((mesh) => mesh.name.startsWith("Plane.041"))
+        .forEach((mesh) => mesh.setEnabled(false));
+      world.interactables.enabled = false;
+      crosshair.setPointerLocked(true);
+    }
   }
+
+  // Draw the scene every frame.
+  engine.runRenderLoop(() => world.scene.render());
 }
 
-start();
+void start();

@@ -1,0 +1,14 @@
+{
+  "loading": {
+    "title": "Loading Nexora HQ…"
+  },
+  "webglError": {
+    "title": "This game needs WebGL",
+    "body": "Please open this page in a recent version of Chrome, Edge or Firefox on a laptop or desktop."
+  },
+  "world": {
+    "clickToLook": "Click to look around",
+    "clickToLookHint": "WASD to move · Mouse to look · E to interact · Esc to release the mouse",
+    "interactKey": "E"
+  }
+}
