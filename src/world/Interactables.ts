@@ -58,6 +58,8 @@ export class Interactables {
 
   private readonly byHitBox = new Map<AbstractMesh, Interactable>();
   private current: Interactable | null = null;
+  /** An object that pulses to draw attention (the next scenario's target). */
+  private glowing: Interactable | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -71,6 +73,18 @@ export class Interactables {
     }
     scene.onBeforeRenderObservable.add(() => this.update());
     this.listenForInput();
+  }
+
+  /**
+   * Makes an object pulse amber to draw the player's eye (a buzzing phone, a
+   * new email, a USB drive on the floor). Pass null to stop.
+   */
+  setGlow(objectId: string | null): void {
+    const next = [...this.byHitBox.values()].find((entry) => entry.object.id === objectId) ?? null;
+    if (this.glowing && this.glowing !== next && this.glowing !== this.current) {
+      this.setHighlight(this.glowing, false);
+    }
+    this.glowing = next;
   }
 
   /** Creates the invisible hit box around an object and remembers it. */
@@ -143,6 +157,16 @@ export class Interactables {
       this.setHighlight(this.current, false);
       this.setHighlight(found, true);
       this.current = found;
+    }
+
+    // The glowing object fades in and out, unless the player is already looking at it.
+    if (this.glowing && this.glowing !== this.current) {
+      const pulse = 0.12 + 0.22 * Math.abs(Math.sin(performance.now() / 450));
+      for (const mesh of this.glowing.object.meshes) {
+        mesh.renderOverlay = true;
+        mesh.overlayColor = HIGHLIGHT_COLOR;
+        mesh.overlayAlpha = pulse;
+      }
     }
 
     this.onTargetChange(found ? this.describe(found) : null);

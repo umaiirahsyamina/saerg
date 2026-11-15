@@ -76,15 +76,37 @@ All text shown to participants is in `src/data/`, so it can be changed without t
 Open the game with `?debug=1` to get a panel that can jump to any state or scenario, apply a
 safe / partly / unsafe outcome, add a breach, use a hint and set the timer.
 
-A test case can also be opened with one link by adding `&do=` and a list of commands:
+A test case can also be opened with one link by adding `&do=` and a list of commands. Add
+`&fast=1` to make speech, typing and waits inside scenarios 20 times faster.
 
 ```
-http://localhost:5173/?debug=1&do=lockdown,safe,unsafe,time:185
+http://localhost:5173/?debug=1&fast=1&do=scenario:3,interact,option:answer,option:protest,option:report-2,option:call-997
 ```
 
-Commands: `lockdown`, `scenario:N` (1 to 6), `safe`, `partly`, `unsafe`, `breach`, `hint`,
-`time:SECONDS`, `code` (enter the exit code), `state:NAME`, `interact` (open the current scenario),
-`key:CODE` (press a key, for example `key:Digit2`), `click:SELECTOR`, `progress`, `pause`, `reset`.
+| Command                                    | What it does                                                   |
+| ------------------------------------------ | -------------------------------------------------------------- |
+| `lockdown`                                 | Start the lockdown at scenario 1                               |
+| `scenario:N`                               | Jump to scenario N (1 to 6); earlier digits are granted        |
+| `interact`                                 | Open the current scenario (like pressing E on its object)      |
+| `option:ID`                                | Choose an option by its `id` in `scenarios.json`               |
+| `click:SELECTOR`                           | Click a page element, e.g. `click:.debrief .menu-button`       |
+| `key:CODE`                                 | Press a key, e.g. `key:KeyI` (inspect) or `key:Digit2`         |
+| `wait:MS`                                  | Pause the script                                               |
+| `safe`, `partly`, `unsafe`                 | Apply an outcome directly, skipping the scenario               |
+| `breach`, `hint`, `time:SECONDS`, `code`   | Add a breach, use a hint, set the timer, enter the exit code   |
+| `state:NAME`, `progress`, `pause`, `reset` | Jump to a state, open the Tab panel or pause menu, start again |
+
+## How a scenario is defined
+
+Scenarios 1 to 3 are played from `src/data/scenarios.json` by one generic
+`ScenarioRunner` (`src/scenarios/`). Each scenario is a decision tree:
+
+- `nodes`: each node can show a view, chat `messages` or `speakerLines` (voice IDs), then offers `options`.
+- An option has either `next` (another node) or `outcome` (`safe`, `partly`, `unsafe`).
+- `redFlags[].anchor` names the part of the overlay that reveals the flag in inspect mode.
+- `consequences`, `debrief` and `clue` hold the text shown after a choice.
+
+`npm test` plays every path of every tree and checks each outcome against the specification.
 
 ## Third-party assets
 

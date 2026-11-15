@@ -109,6 +109,12 @@
   }
 }
 
+/* While a scenario overlay is open, only the timer, code, meter, XP and hint stay. */
+.hud.is-compact .hud-objective,
+.hud.is-compact .hud-controls {
+  display: none;
+}
+
 /* ---------- Top right: Breach Meter + XP ---------- */
 .hud-top-right {
   position: absolute;

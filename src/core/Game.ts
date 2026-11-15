@@ -35,6 +35,19 @@ export interface GameEvents {
   phaseChanged: { scenarioIndex: number; phase: LockdownPhase };
   /** The timer reached 3:00. */
   timerWarning: { timeLeft: number };
+  /** The current scenario's object was used for the first time. */
+  scenarioStarted: { scenarioId: string; timeLeft: number };
+  /** The player picked an option in a scenario. */
+  choiceMade: {
+    scenarioId: string;
+    nodeId: string;
+    optionId: string;
+    outcome?: Outcome;
+    secondsSinceScenarioStart: number;
+    attempt: number;
+  };
+  /** The player reported the attack through a safe channel. */
+  reported: { scenarioId: string; channel: string };
   outcome: OutcomeResult;
   hintUsed: HintResult;
   flagFound: { scenarioId: string; flagId: string };
@@ -84,6 +97,8 @@ export class Game {
   /** True after an unsafe choice, until the retry begins. */
   private retryPending = false;
   private scenariosReached = 0;
+  /** Seconds since the current scenario's object was first used (for analytics). */
+  private scenarioSeconds = 0;
   private endingResult: EndingResult | null = null;
   private replays = 0;
   private menuPaused = false;
@@ -265,12 +280,37 @@ export class Game {
     this.setPhase("INTERACT");
     const firstTime = this.scenariosReached <= this.scenarioIndex;
     this.scenariosReached = Math.max(this.scenariosReached, this.scenarioIndex + 1);
+    if (firstTime) {
+      this.scenarioSeconds = 0;
+      this.events.emit("scenarioStarted", {
+        scenarioId: this.currentScenario.id,
+        timeLeft: this.timer.timeLeft,
+      });
+    }
     return firstTime;
   }
 
   /** INTERACT → EXPLORE: the player closed the overlay without deciding. */
   cancelInteraction(): void {
     this.setPhase("EXPLORE");
+  }
+
+  /** Notes which option the player picked (analytics `choice_made`). Changes nothing else. */
+  recordChoice(nodeId: string, optionId: string, outcome?: Outcome): void {
+    const scenarioId = this.currentScenario.id;
+    this.events.emit("choiceMade", {
+      scenarioId,
+      nodeId,
+      optionId,
+      outcome,
+      secondsSinceScenarioStart: Math.round(this.scenarioSeconds),
+      attempt: this.scoring.attempts(scenarioId) + 1,
+    });
+  }
+
+  /** Notes that the player reported the attack (analytics `reported`). */
+  recordReport(channel: string): void {
+    this.events.emit("reported", { scenarioId: this.currentScenario.id, channel });
   }
 
   /** The player made a decision. Applies score, breach and time rules. */
@@ -388,6 +428,9 @@ export class Game {
   tick(seconds: number): void {
     if (this.state === "LOCKDOWN") {
       this.timer.tick(seconds);
+      if (!this.menuPaused) {
+        this.scenarioSeconds += seconds;
+      }
     }
   }
 

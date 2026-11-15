@@ -10,10 +10,18 @@
  *
  *   ?debug=1&do=lockdown,safe,unsafe,time:185
  *
- * Commands: lockdown · scenario:N (1–6) · safe · partly · unsafe · breach · hint
- *           interact (open the current scenario) · key:CODE (press a key, e.g. key:Digit2)
- *           click:SELECTOR (click a page element, e.g. click:.menu-button)
- *           time:SECONDS · code · state:NAME · progress · pause · reset
+ * Commands that change the game directly:
+ *   lockdown · scenario:N (1–6) · safe · partly · unsafe · breach · hint
+ *   time:SECONDS · code · state:NAME · reset
+ * Commands that play a scenario the way a player would:
+ *   interact           open the current scenario (like pressing E on its object)
+ *   option:ID          choose an option by its id from scenarios.json (waits until it is offered)
+ *   click:SELECTOR     click a page element, e.g. click:.debrief .menu-button (waits until it can be clicked)
+ *   key:CODE           press a key, e.g. key:Digit2 or key:KeyI
+ *   wait:MILLISECONDS  pause the script
+ *   progress · pause   open the Tab panel / the pause menu
+ *
+ * Add &fast=1 to make speech, typing and waits inside scenarios 20 times faster.
  *
  * This panel is a tool, not part of the game, so its labels are not in text.json.
  */
@@ -29,6 +37,10 @@ export interface DebugPanelOptions {
   beforeAction: () => void;
   /** Open the current scenario (the same as pressing E on its object). */
   startScenario: () => void;
+  /** Choose an option of the open scenario by id. Returns false if it is not offered now. */
+  chooseOption: (optionId: string) => boolean;
+  /** Use a hint (the same as pressing H). */
+  useHint: () => void;
   /** Open the pause menu (the same as pressing Esc). */
   openPause: () => void;
   /** Open or close the Tab progress panel. */
@@ -39,7 +51,7 @@ export interface DebugPanelOptions {
 
 export interface DebugPanel {
   /** Run a comma-separated script such as "lockdown,safe,time:185". */
-  runScript(script: string): void;
+  runScript(script: string): Promise<void>;
 }
 
 export function createDebugPanel(
@@ -92,22 +104,51 @@ export function createDebugPanel(
     }
   }
 
-  function runCommand(command: string): void {
+  /** How long "option:" and "click:" keep trying before giving up. */
+  const PATIENCE_MS = 20000;
+  const pause = (milliseconds: number): Promise<void> =>
+    new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+
+  /** Tries something every 100 ms until it succeeds or patience runs out. */
+  async function retry(attempt: () => boolean, what: string): Promise<void> {
+    for (let waited = 0; waited < PATIENCE_MS; waited += 100) {
+      if (attempt()) {
+        return;
+      }
+      await pause(100);
+    }
+    console.warn(`[SAERG debug] Gave up waiting for ${what}`);
+  }
+
+  async function runCommand(command: string): Promise<void> {
     // Split at the first ":" only, so the argument may itself contain colons.
     const separator = command.indexOf(":");
     const name = (separator < 0 ? command : command.slice(0, separator)).trim();
     const argument = separator < 0 ? "" : command.slice(separator + 1).trim();
     // Most commands change the game directly, so close any open scenario panel first.
     // The commands in this list are the ones that work WITH an open panel.
-    if (!["interact", "key", "click", "progress", "pause"].includes(name)) {
+    if (
+      !["interact", "option", "key", "click", "wait", "hint", "progress", "pause"].includes(name)
+    ) {
       options.beforeAction();
     }
     switch (name) {
       case "interact":
         return options.startScenario();
+      case "option":
+        return retry(() => options.chooseOption(argument), `option "${argument}"`);
       case "click":
-        // Clicks the first element matching a CSS selector, e.g. click:.menu-button
-        return document.querySelector<HTMLElement>(argument)?.click();
+        // Clicks the first element matching a CSS selector, once it exists and is enabled.
+        return retry(() => {
+          const element = document.querySelector<HTMLElement>(argument);
+          if (!element || (element as HTMLButtonElement).disabled || element.closest("[hidden]")) {
+            return false;
+          }
+          element.click();
+          return true;
+        }, `element "${argument}"`);
+      case "wait":
+        return pause(Number(argument));
       case "key":
         // Pretends a key was pressed, e.g. key:Digit2 picks the second choice.
         return void window.dispatchEvent(new KeyboardEvent("keydown", { code: argument }));
@@ -122,7 +163,7 @@ export function createDebugPanel(
       case "breach":
         return game.debugAddBreach();
       case "hint":
-        return void game.useHint();
+        return options.useHint();
       case "time":
         return game.debugSetTimeLeft(Number(argument));
       case "code":
@@ -216,7 +257,7 @@ export function createDebugPanel(
   panel.append(
     row(
       button("Add breach", () => game.debugAddBreach()),
-      button("Use hint", () => void game.useHint()),
+      button("Use hint", options.useHint, true),
       button("Enter code", enterExitCode),
     ),
   );
@@ -273,11 +314,11 @@ export function createDebugPanel(
   }, 250);
 
   return {
-    runScript(script: string): void {
-      script
-        .split(",")
-        .filter((command) => command.trim() !== "")
-        .forEach(runCommand);
+    async runScript(script: string): Promise<void> {
+      // One command at a time, because some of them wait for the game to catch up.
+      for (const command of script.split(",").filter((part) => part.trim() !== "")) {
+        await runCommand(command);
+      }
     },
   };
 }

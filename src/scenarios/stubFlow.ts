@@ -15,7 +15,7 @@ import type { Game } from "../core/Game";
 import type { Outcome, OutcomeResult } from "../core/types";
 import text from "../data/text.json";
 import { showChoices } from "../ui/choicePanel";
-import { showDebrief } from "../ui/debrief";
+import { rewardLines, showDebrief } from "../ui/debrief";
 import { fill } from "../ui/dom";
 import { showMessage } from "../ui/messagePanel";
 
@@ -112,30 +112,16 @@ export function createStubFlow(options: StubFlowOptions): StubFlow {
 
   function openDebrief(result: OutcomeResult): void {
     const scenario = game.currentScenario;
-    const rewards: string[] = [];
-    if (result.digitAwarded !== null) {
-      rewards.push(fill(text.debrief.digit, { digit: result.digitAwarded }));
-    }
-    if (result.xpAwarded > 0) {
-      rewards.push(fill(text.debrief.xp, { xp: result.xpAwarded }));
-    }
-    if (result.badgeAwarded) {
-      rewards.push(fill(text.debrief.badge, { badge: result.badgeAwarded }));
-    }
-    if (result.breach) {
-      rewards.push(fill(text.debrief.breach, { seconds: result.timePenalty }));
-    }
-
     open(
       showDebrief(
         overlayRoot,
         {
           scenarioTitle: scenario.title,
           outcome: result.outcome,
-          rewards,
+          rewards: rewardLines(result),
           // Real tips are written per option in Milestone 4.
           tip: result.outcome === "partly" ? text.debrief.defaultTip : undefined,
-          redFlags: scenario.redFlags.map((flag) => flag.text),
+          redFlags: scenario.redFlags.map((flag) => ({ text: flag.text })),
           lesson: scenario.debrief.lesson,
           card: scenario.debrief.card,
           buttonLabel: result.breach ? text.debrief.retry : text.common.continue,

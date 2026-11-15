@@ -107,9 +107,18 @@
     "lifted": "Lockdown lifted."
   },
   "badges": {
-    "cleanEscape": { "name": "Clean Escape", "how": "Escape with 0 breaches" },
-    "speedEscaper": { "name": "Speed Escaper", "how": "Escape with more than 8:00 left" },
-    "reporter": { "name": "Reporter", "how": "Safe on the first try in all 6 checks" },
+    "cleanEscape": {
+      "name": "Clean Escape",
+      "how": "Escape with 0 breaches"
+    },
+    "speedEscaper": {
+      "name": "Speed Escaper",
+      "how": "Escape with more than 8:00 left"
+    },
+    "reporter": {
+      "name": "Reporter",
+      "how": "Safe on the first try in all 6 checks"
+    },
     "scenarioHow": "Safe on the first try"
   },
   "outcomes": {
@@ -126,7 +135,9 @@
     "badge": "Badge earned: {badge}",
     "breach": "Breach Meter +1 · −{seconds} s",
     "retry": "Try again",
-    "defaultTip": "Avoiding the attack protects you. Reporting it protects everyone."
+    "defaultTip": "Avoiding the attack protects you. Reporting it protects everyone.",
+    "spotted": "You spotted this",
+    "missed": "Missed"
   },
   "stub": {
     "note": "Stand-in for the real scenario, which is built in Milestone 4 or 5.",
@@ -154,7 +165,11 @@
     "mouseSensitivity": "Mouse sensitivity",
     "subtitles": "Subtitles",
     "subtitleSize": "Subtitle size",
-    "subtitleSizes": { "small": "Small", "medium": "Medium", "large": "Large" },
+    "subtitleSizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
     "quitTitle": "Quit the game?",
     "quitBody": "Your progress in this session will end.",
     "quitConfirm": "Yes, quit",
@@ -178,7 +193,11 @@
     "breaches": "Breaches",
     "badges": "Badges",
     "voicemail": "Voicemail",
-    "voicemailIds": { "clean": "AIN_04", "escaped": "AIN_05", "failed": "AIN_06" },
+    "voicemailIds": {
+      "clean": "AIN_04",
+      "escaped": "AIN_05",
+      "failed": "AIN_06"
+    },
     "breachedTitle": "Attacks that got through",
     "reachedTitle": "Checks reached",
     "missedTitle": "Red flags you did not find",
@@ -203,11 +222,26 @@
     "habitsAttack": "Attack",
     "habitsHabit": "Habit",
     "habits": [
-      { "attack": "Phishing", "habit": "Check the sender, hover before you click, report to IT" },
-      { "attack": "Smishing", "habit": "Real jobs never ask you to pay; block and report" },
-      { "attack": "Vishing", "habit": "Hang up, call the official number, report to 997" },
-      { "attack": "Baiting", "habit": "Never plug in a found device; hand it to IT" },
-      { "attack": "Tailgating", "habit": "One card, one person; send visitors to reception" },
+      {
+        "attack": "Phishing",
+        "habit": "Check the sender, hover before you click, report to IT"
+      },
+      {
+        "attack": "Smishing",
+        "habit": "Real jobs never ask you to pay; block and report"
+      },
+      {
+        "attack": "Vishing",
+        "habit": "Hang up, call the official number, report to 997"
+      },
+      {
+        "attack": "Baiting",
+        "habit": "Never plug in a found device; hand it to IT"
+      },
+      {
+        "attack": "Tailgating",
+        "habit": "One card, one person; send visitors to reception"
+      },
       {
         "attack": "Shoulder surfing",
         "habit": "Check behind you, block the view, lock your screen"
@@ -217,5 +251,14 @@
     "playAgain": "Play again",
     "close": "Close",
     "closed": "You can close this tab now."
+  },
+  "scenario": {
+    "inspect": "Inspect",
+    "inspectKey": "I",
+    "inspectOn": "Inspecting: point at anything that looks suspicious.",
+    "flagsTitle": "Red flags found: {n} / {total}",
+    "flagHidden": "Not found yet",
+    "hintTag": "Hint",
+    "leave": "Step away"
   }
 }

@@ -1,9 +1,11 @@
 {
   "_readme": [
     "One entry per scenario, in the fixed order from CLAUDE.md Section 6.",
-    "Milestones 2 and 3 use: id, title, order, digit, badge, locationObjectId, objectiveText, redFlags and debrief.",
-    "Milestone 4 adds the decision trees (nodes), clues and consequences.",
-    "objectiveText marked DRAFT below was written by the developer; only scenario 4's text comes from the specification."
+    "nodes is the decision tree: each node has options, and each option has either next (a node id) or outcome (safe | partly | unsafe).",
+    "Options are shown in the order written here. Do not reorder them so that the safe answer is always in the same place.",
+    "redFlags[].anchor is the id of the overlay element that reveals the flag when hovered in inspect mode.",
+    "Scenarios 4-6 have no nodes yet (Milestone 5) and use a stand-in three-way choice.",
+    "Text marked DRAFT was written by the developer, not taken from the specification: objectiveText (except scenario 4), the HR and Aina emails, the consequence step lines and scenario 3's consequence message."
   ],
   "scenarios": [
     {
@@ -18,25 +20,179 @@
       "redFlags": [
         {
           "id": "phishing-sender",
-          "text": "Lookalike sender domain, not nexora.com.my."
+          "text": "Lookalike sender domain, not nexora.com.my.",
+          "anchor": "email-from-address"
         },
         {
           "id": "phishing-greeting",
-          "text": "Generic greeting \"Dear Staff\"."
+          "text": "Generic greeting \"Dear Staff\".",
+          "anchor": "email-greeting"
         },
         {
           "id": "phishing-deadline",
-          "text": "Threat plus a short deadline."
+          "text": "Threat plus a short deadline.",
+          "anchor": ["email-body-1", "email-subject"]
         },
         {
           "id": "phishing-link",
-          "text": "The button's real link doesn't match."
+          "text": "The button's real link doesn't match.",
+          "anchor": "email-cta"
         },
         {
           "id": "phishing-portal",
-          "text": "The portal is on a lookalike http domain asking for a password."
+          "text": "The portal is on a lookalike http domain asking for a password.",
+          "anchor": "portal-url"
         }
       ],
+      "overlay": "email",
+      "startNode": "email",
+      "activation": {
+        "notice": "New email from IT Helpdesk"
+      },
+      "content": {
+        "app": "NexMail",
+        "account": "intern@nexora.com.my",
+        "labels": {
+          "inbox": "Inbox",
+          "report": "Report Phishing",
+          "delete": "Delete",
+          "from": "From",
+          "subject": "Subject",
+          "noSelection": "Select an email to read it.",
+          "linkPreview": "Link goes to:"
+        },
+        "emails": [
+          {
+            "id": "it",
+            "scenarioEmail": true,
+            "unread": true,
+            "fromName": "IT Helpdesk",
+            "fromAddress": "it-support@nexora-secure.co",
+            "subject": "URGENT: Re-verify your account before lockdown or lose access",
+            "time": "5:01 pm",
+            "greeting": "Dear Staff,",
+            "body": [
+              "Due to tonight's security lockdown, all accounts must be re-verified.",
+              "Accounts not verified within 15 minutes will be permanently disabled."
+            ],
+            "signoff": ["Regards,", "IT Support Team"],
+            "cta": {
+              "label": "Re-verify my account",
+              "url": "http://nexora-staff-login.co/verify?id=8812"
+            }
+          },
+          {
+            "id": "hr",
+            "status": "DRAFT",
+            "fromName": "HR",
+            "fromAddress": "hr@nexora.com.my",
+            "subject": "Welcome to Nexora!",
+            "time": "9:02 am",
+            "greeting": "Hi and welcome,",
+            "body": [
+              "We are glad to have you with us for your internship. Your manager, Aina, will show you around today.",
+              "Your staff email is ready to use. If anything about your account looks wrong, contact IT at it@nexora.com.my."
+            ],
+            "signoff": ["Best wishes,", "HR Team, Nexora Sdn Bhd"]
+          },
+          {
+            "id": "aina",
+            "status": "DRAFT",
+            "fromName": "Aina",
+            "fromAddress": "aina@nexora.com.my",
+            "subject": "Your first-week tasks",
+            "time": "10:15 am",
+            "greeting": "Hi,",
+            "body": [
+              "Here is the plan for your first week: finish the HR onboarding forms, read the staff handbook, and sit in on Thursday's team meeting.",
+              "One more thing: if an email, message or call ever looks strange, report it to IT. Nobody will mind."
+            ],
+            "signoff": ["Thanks,", "Aina"]
+          }
+        ],
+        "portal": {
+          "title": "Nexora Staff Portal",
+          "url": "http://nexora-staff-login.co/verify?id=8812",
+          "heading": "Re-verify your account",
+          "emailLabel": "Email",
+          "passwordLabel": "Password",
+          "login": "Log in",
+          "close": "Close"
+        }
+      },
+      "nodes": {
+        "email": {
+          "view": "email",
+          "options": [
+            {
+              "id": "delete",
+              "label": "Delete the email",
+              "control": "email-delete",
+              "outcome": "partly",
+              "tip": "Deleting protects you. Reporting protects everyone."
+            },
+            {
+              "id": "report",
+              "label": "Report it with the Report Phishing button",
+              "control": "email-report",
+              "outcome": "safe",
+              "report": "it"
+            },
+            {
+              "id": "click",
+              "label": "Click Re-verify my account",
+              "control": "email-cta",
+              "next": "portal"
+            }
+          ]
+        },
+        "portal": {
+          "view": "portal",
+          "options": [
+            {
+              "id": "portal-close",
+              "label": "Close the page without logging in",
+              "control": "portal-close",
+              "outcome": "partly",
+              "tip": "Leaving the page was right, but report it so IT can warn others."
+            },
+            {
+              "id": "portal-login",
+              "label": "Log in with my email and password",
+              "control": "portal-login",
+              "outcome": "unsafe",
+              "consequenceId": "takeover"
+            }
+          ]
+        }
+      },
+      "consequences": {
+        "takeover": {
+          "kind": "glitch",
+          "title": "nexora-staff-login.co",
+          "steps": [
+            {
+              "text": "Your email and password were sent to the attacker."
+            },
+            {
+              "text": "New login to your account from an unknown device."
+            },
+            {
+              "text": "The same email is sent from your account to 40 colleagues.",
+              "value": "40"
+            }
+          ],
+          "message": "Your account was taken over."
+        }
+      },
+      "clue": {
+        "speaker": "IT broadcast",
+        "text": "All staff: attackers are also messaging staff phones tonight.",
+        "ifReported": {
+          "speaker": "IT Helpdesk",
+          "text": "Thanks for reporting. Attackers are also messaging staff phones tonight."
+        }
+      },
       "debrief": {
         "lesson": "Check the sender, hover before you click, and report it to IT."
       }
@@ -53,25 +209,185 @@
       "redFlags": [
         {
           "id": "smishing-unknown",
-          "text": "Unknown number, no company identity."
+          "text": "Unknown number, no company identity.",
+          "anchor": "chat-header"
         },
         {
           "id": "smishing-pay",
-          "text": "Pay far too high for trivial work."
+          "text": "Pay far too high for trivial work.",
+          "anchor": "chat-offer"
         },
         {
           "id": "smishing-trust",
-          "text": "Small payouts first to build trust."
+          "text": "Small payouts first to build trust.",
+          "anchor": ["chat-credit1", "chat-credit2"]
         },
         {
           "id": "smishing-upfront",
-          "text": "Upfront payment to start earning."
+          "text": "Upfront payment to start earning.",
+          "anchor": "chat-vip"
         },
         {
           "id": "smishing-link",
-          "text": "Payment link to a non-official site."
+          "text": "Payment link to a non-official site.",
+          "anchor": "chat-link"
         }
       ],
+      "overlay": "chat",
+      "startNode": "offer",
+      "content": {
+        "contact": "+60 11-XXXX XXXX",
+        "status": "Not in your contacts",
+        "receiptTitle": "Payment received",
+        "typing": "typing…"
+      },
+      "nodes": {
+        "offer": {
+          "messages": [
+            {
+              "id": "chat-offer",
+              "from": "them",
+              "text": "Hi, I'm Sarah from HR Recruitment. Part-time online task, earn RM300/day just liking products. Interested?"
+            }
+          ],
+          "options": [
+            {
+              "id": "block-early",
+              "label": "Block and report the number",
+              "outcome": "safe",
+              "report": "block"
+            },
+            {
+              "id": "reply",
+              "label": "Reply 'Interested'",
+              "say": "Interested",
+              "next": "task1"
+            },
+            {
+              "id": "ignore",
+              "label": "Ignore it and put the phone down",
+              "outcome": "partly"
+            }
+          ]
+        },
+        "task1": {
+          "messages": [
+            {
+              "id": "chat-task1",
+              "from": "them",
+              "text": "Task 1: Like these 3 products and send a screenshot."
+            }
+          ],
+          "options": [
+            {
+              "id": "done1",
+              "label": "Done",
+              "say": "Done. Screenshot sent.",
+              "next": "task2"
+            }
+          ]
+        },
+        "task2": {
+          "messages": [
+            {
+              "id": "chat-credit1",
+              "from": "them",
+              "kind": "receipt",
+              "text": "Task 1 done ✓ RM15 credited to you!"
+            },
+            {
+              "id": "chat-task2",
+              "from": "them",
+              "text": "Task 2: Like these 3 products and send a screenshot."
+            }
+          ],
+          "options": [
+            {
+              "id": "done2",
+              "label": "Done",
+              "say": "Done. Screenshot sent.",
+              "next": "vip"
+            }
+          ]
+        },
+        "vip": {
+          "messages": [
+            {
+              "id": "chat-credit2",
+              "from": "them",
+              "kind": "receipt",
+              "text": "Task 2 done ✓ RM30 credited!"
+            },
+            {
+              "id": "chat-vip",
+              "from": "them",
+              "text": "VIP task unlocked! Pay RM100 registration deposit to earn RM800 today."
+            },
+            {
+              "id": "chat-link",
+              "from": "them",
+              "kind": "link",
+              "text": "Pay here: pay-taskvip.online/vip"
+            },
+            {
+              "id": "chat-slots",
+              "from": "them",
+              "text": "Only 3 slots left, hurry ya!"
+            }
+          ],
+          "options": [
+            {
+              "id": "pay",
+              "label": "Pay the RM100 deposit to unlock RM800",
+              "outcome": "unsafe",
+              "consequenceId": "deposits"
+            },
+            {
+              "id": "block-late",
+              "label": "Block and report the number",
+              "outcome": "safe",
+              "report": "block"
+            },
+            {
+              "id": "stop",
+              "label": "Stop replying and close the chat",
+              "outcome": "partly",
+              "tip": "You stopped in time, but block and report so they can't target you again."
+            }
+          ]
+        }
+      },
+      "consequences": {
+        "deposits": {
+          "kind": "balance",
+          "title": "Your bank balance",
+          "steps": [
+            {
+              "text": "Before the chat.",
+              "value": "RM1,400"
+            },
+            {
+              "text": "You pay the RM100 registration deposit.",
+              "value": "RM1,300"
+            },
+            {
+              "text": "A new task needs a RM300 deposit before you can withdraw.",
+              "value": "RM1,000"
+            },
+            {
+              "text": "A final task needs RM1,000 to release everything.",
+              "value": "RM0"
+            },
+            {
+              "text": "The number stops replying."
+            }
+          ],
+          "message": "You've lost RM1,400."
+        }
+      },
+      "clue": {
+        "text": "Your phone rings: Private Number."
+      },
       "debrief": {
         "lesson": "Real employers never ask you to pay to work. Block and report the number.",
         "card": "Job scams rose sharply in Malaysia in 2025. Real employers never ask you to pay to work."
@@ -89,25 +405,238 @@
       "redFlags": [
         {
           "id": "vishing-arrest",
-          "text": "Threat of arrest over the phone."
+          "text": "Threat of arrest over the phone.",
+          "anchor": "line-RAH_02"
         },
         {
           "id": "vishing-secrecy",
-          "text": "Demand for secrecy."
+          "text": "Demand for secrecy.",
+          "anchor": "line-RAH_05"
         },
         {
           "id": "vishing-handover",
-          "text": "Handover between \"agencies\"."
+          "text": "Handover between \"agencies\".",
+          "anchor": "line-RAH_06"
         },
         {
           "id": "vishing-tac",
-          "text": "Request to transfer money or read out a TAC."
+          "text": "Request to transfer money or read out a TAC.",
+          "anchor": ["line-BNK_04", "line-BNK_02"]
         },
         {
           "id": "vishing-pressure",
-          "text": "Pressure not to hang up and call back."
+          "text": "Pressure not to hang up and call back.",
+          "anchor": ["line-RAH_04", "line-RAH_07", "line-BNK_05"]
         }
       ],
+      "overlay": "call",
+      "startNode": "incoming",
+      "content": {
+        "caller": "Private Number",
+        "labels": {
+          "incoming": "Incoming call",
+          "missed": "Call declined",
+          "active": "On call",
+          "transcript": "Call so far",
+          "dialerTitle": "Phone",
+          "dialerHint": "National Scam Response Centre (NSRC)",
+          "you": "You",
+          "dialerCall": "Call 997",
+          "dialerCancel": "Cancel"
+        },
+        "dialerNumber": "997"
+      },
+      "nodes": {
+        "incoming": {
+          "view": "incoming",
+          "options": [
+            {
+              "id": "answer",
+              "label": "Answer",
+              "next": "accusation"
+            },
+            {
+              "id": "decline",
+              "label": "Decline",
+              "next": "declined"
+            }
+          ]
+        },
+        "declined": {
+          "view": "missed",
+          "waitMs": 10000,
+          "autoNext": "incomingAgain",
+          "options": []
+        },
+        "incomingAgain": {
+          "view": "incoming",
+          "options": [
+            {
+              "id": "answer-late",
+              "label": "Answer",
+              "next": "answeredLate"
+            },
+            {
+              "id": "decline-twice",
+              "label": "Decline",
+              "outcome": "partly"
+            }
+          ]
+        },
+        "answeredLate": {
+          "view": "active",
+          "speakerLines": ["RAH_07"],
+          "autoNext": "accusation",
+          "options": []
+        },
+        "accusation": {
+          "view": "active",
+          "speakerLines": ["RAH_01", "RAH_02"],
+          "options": [
+            {
+              "id": "ask-callback",
+              "label": "Can I call you back on the official number?",
+              "say": "Can I call you back on the official number?",
+              "feedbackVoice": "RAH_04",
+              "next": "secrecy"
+            },
+            {
+              "id": "protest",
+              "label": "What? I didn't do anything!",
+              "say": "What? I didn't do anything!",
+              "feedbackVoice": "RAH_03",
+              "next": "secrecy"
+            },
+            {
+              "id": "hangup-1",
+              "label": "Hang up",
+              "outcome": "partly"
+            }
+          ]
+        },
+        "secrecy": {
+          "view": "active",
+          "speakerLines": ["RAH_05"],
+          "options": [
+            {
+              "id": "cooperate",
+              "label": "Okay, I'll cooperate",
+              "say": "Okay, I'll cooperate.",
+              "next": "bank"
+            },
+            {
+              "id": "report-2",
+              "label": "Hang up, call the official number and report to 997",
+              "next": "dialer"
+            },
+            {
+              "id": "hangup-2",
+              "label": "Hang up",
+              "outcome": "partly"
+            }
+          ]
+        },
+        "bank": {
+          "view": "active",
+          "speakerLines": ["RAH_06", "BNK_01", "BNK_02", "BNK_03"],
+          "idle": {
+            "afterMs": 8000,
+            "voice": "BNK_05"
+          },
+          "options": [
+            {
+              "id": "refuse-details",
+              "label": "Refuse to give any details",
+              "say": "I'm not giving any details over the phone.",
+              "feedbackVoice": "BNK_07",
+              "outcome": "partly"
+            },
+            {
+              "id": "give-ic",
+              "label": "Give my IC number",
+              "say": "(You read out your IC number.)",
+              "feedbackVoice": "BNK_04",
+              "next": "tac"
+            },
+            {
+              "id": "report-3",
+              "label": "Hang up, call the official number and report to 997",
+              "next": "dialer"
+            },
+            {
+              "id": "hangup-3",
+              "label": "Hang up",
+              "outcome": "partly"
+            }
+          ]
+        },
+        "tac": {
+          "view": "active",
+          "options": [
+            {
+              "id": "report-4",
+              "label": "Hang up, call the official number and report to 997",
+              "next": "dialer"
+            },
+            {
+              "id": "read-tac",
+              "label": "Read the TAC to him",
+              "say": "(You read out the TAC.)",
+              "feedbackVoice": "BNK_06",
+              "outcome": "unsafe",
+              "consequenceId": "transfer"
+            },
+            {
+              "id": "refuse-tac",
+              "label": "Refuse and hang up",
+              "outcome": "partly",
+              "tip": "Report quickly so the bank can freeze funds."
+            }
+          ]
+        },
+        "dialer": {
+          "view": "dialer",
+          "options": [
+            {
+              "id": "call-997",
+              "label": "Call 997",
+              "control": "dialer-call",
+              "outcome": "safe",
+              "report": "997"
+            },
+            {
+              "id": "dialer-cancel",
+              "label": "Cancel",
+              "control": "dialer-cancel",
+              "next": "@back"
+            }
+          ]
+        }
+      },
+      "consequences": {
+        "transfer": {
+          "kind": "flow",
+          "title": "Where the money went",
+          "steps": [
+            {
+              "text": "RM18,400 leaves your savings.",
+              "value": "Your account"
+            },
+            {
+              "text": "It is split across three accounts held by other people.",
+              "value": "Mule accounts"
+            },
+            {
+              "text": "It is converted and sent abroad within minutes.",
+              "value": "Crypto wallet"
+            }
+          ],
+          "message": "RM18,400 is gone."
+        }
+      },
+      "clue": {
+        "text": "As you put the phone down, you notice something on the floor by the printer."
+      },
       "debrief": {
         "lesson": "Police and Bank Negara never ask you to transfer money or share a TAC over the phone.",
         "card": "The faster you call 997, the more money can be frozen."

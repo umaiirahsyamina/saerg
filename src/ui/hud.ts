@@ -20,8 +20,10 @@ export interface Hud {
   /** Call every frame with the current numbers. */
   render(snapshot: HudSnapshot): void;
   setVisible(visible: boolean): void;
-  /** Show a short message at the top for a few seconds. */
-  showNotice(message: string): void;
+  /** Hide the objective card and controls strip while a scenario overlay covers the middle. */
+  setCompact(compact: boolean): void;
+  /** Show a short message at the top for a few seconds (3 unless told otherwise). */
+  showNotice(message: string, seconds?: number): void;
   /** Show a PA announcement (subtitle style) for a few seconds. */
   showPa(message: string): void;
   /** Make the objective card flash once to draw the eye. */
@@ -203,11 +205,15 @@ export function createHud(uiRoot: HTMLElement): Hud {
       root.hidden = !visible;
     },
 
-    showNotice(message: string): void {
+    setCompact(compact: boolean): void {
+      root.classList.toggle("is-compact", compact);
+    },
+
+    showNotice(message: string, seconds = NOTICE_SECONDS): void {
       notice.textContent = message;
       notice.hidden = false;
       window.clearTimeout(noticeTimer);
-      noticeTimer = window.setTimeout(() => (notice.hidden = true), NOTICE_SECONDS * 1000);
+      noticeTimer = window.setTimeout(() => (notice.hidden = true), seconds * 1000);
     },
 
     showPa(message: string): void {

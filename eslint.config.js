@@ -12,6 +12,11 @@ export default tseslint.config(
   {
     files: ["src/**/*.ts", "tests/**/*.ts"],
     languageOptions: { globals: { ...globals.browser } },
+    rules: {
+      // A parameter named with a leading underscore is unused on purpose
+      // (for example, a method that must match an interface).
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
   },
   {
     files: ["server/**/*.js", "*.config.js", "*.config.ts"],
