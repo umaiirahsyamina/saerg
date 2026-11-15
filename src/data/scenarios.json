@@ -1,13 +1,14 @@
 {
   "_readme": [
     "One entry per scenario, in the fixed order from CLAUDE.md Section 6.",
-    "Milestone 2 uses: id, order, digit, badge, locationObjectId, objectiveText and redFlags.",
-    "Milestone 4 adds the decision trees (nodes), debriefs, clues and consequences.",
+    "Milestones 2 and 3 use: id, title, order, digit, badge, locationObjectId, objectiveText, redFlags and debrief.",
+    "Milestone 4 adds the decision trees (nodes), clues and consequences.",
     "objectiveText marked DRAFT below was written by the developer; only scenario 4's text comes from the specification."
   ],
   "scenarios": [
     {
       "id": "phishing",
+      "title": "Phishing",
       "order": 1,
       "digit": 4,
       "badge": "Phish Finder",
@@ -15,18 +16,34 @@
       "objectiveText": "Check the new email from IT Helpdesk",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
-        { "id": "phishing-sender", "text": "Lookalike sender domain, not nexora.com.my." },
-        { "id": "phishing-greeting", "text": "Generic greeting \"Dear Staff\"." },
-        { "id": "phishing-deadline", "text": "Threat plus a short deadline." },
-        { "id": "phishing-link", "text": "The button's real link doesn't match." },
+        {
+          "id": "phishing-sender",
+          "text": "Lookalike sender domain, not nexora.com.my."
+        },
+        {
+          "id": "phishing-greeting",
+          "text": "Generic greeting \"Dear Staff\"."
+        },
+        {
+          "id": "phishing-deadline",
+          "text": "Threat plus a short deadline."
+        },
+        {
+          "id": "phishing-link",
+          "text": "The button's real link doesn't match."
+        },
         {
           "id": "phishing-portal",
           "text": "The portal is on a lookalike http domain asking for a password."
         }
-      ]
+      ],
+      "debrief": {
+        "lesson": "Check the sender, hover before you click, and report it to IT."
+      }
     },
     {
       "id": "smishing",
+      "title": "Smishing",
       "order": 2,
       "digit": 7,
       "badge": "Scam Blocker",
@@ -34,15 +51,35 @@
       "objectiveText": "Your phone just buzzed. Check the message",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
-        { "id": "smishing-unknown", "text": "Unknown number, no company identity." },
-        { "id": "smishing-pay", "text": "Pay far too high for trivial work." },
-        { "id": "smishing-trust", "text": "Small payouts first to build trust." },
-        { "id": "smishing-upfront", "text": "Upfront payment to start earning." },
-        { "id": "smishing-link", "text": "Payment link to a non-official site." }
-      ]
+        {
+          "id": "smishing-unknown",
+          "text": "Unknown number, no company identity."
+        },
+        {
+          "id": "smishing-pay",
+          "text": "Pay far too high for trivial work."
+        },
+        {
+          "id": "smishing-trust",
+          "text": "Small payouts first to build trust."
+        },
+        {
+          "id": "smishing-upfront",
+          "text": "Upfront payment to start earning."
+        },
+        {
+          "id": "smishing-link",
+          "text": "Payment link to a non-official site."
+        }
+      ],
+      "debrief": {
+        "lesson": "Real employers never ask you to pay to work. Block and report the number.",
+        "card": "Job scams rose sharply in Malaysia in 2025. Real employers never ask you to pay to work."
+      }
     },
     {
       "id": "vishing",
+      "title": "Vishing",
       "order": 3,
       "digit": 1,
       "badge": "Call Checker",
@@ -50,29 +87,66 @@
       "objectiveText": "Your phone is ringing: Private Number",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
-        { "id": "vishing-arrest", "text": "Threat of arrest over the phone." },
-        { "id": "vishing-secrecy", "text": "Demand for secrecy." },
-        { "id": "vishing-handover", "text": "Handover between \"agencies\"." },
-        { "id": "vishing-tac", "text": "Request to transfer money or read out a TAC." },
-        { "id": "vishing-pressure", "text": "Pressure not to hang up and call back." }
-      ]
+        {
+          "id": "vishing-arrest",
+          "text": "Threat of arrest over the phone."
+        },
+        {
+          "id": "vishing-secrecy",
+          "text": "Demand for secrecy."
+        },
+        {
+          "id": "vishing-handover",
+          "text": "Handover between \"agencies\"."
+        },
+        {
+          "id": "vishing-tac",
+          "text": "Request to transfer money or read out a TAC."
+        },
+        {
+          "id": "vishing-pressure",
+          "text": "Pressure not to hang up and call back."
+        }
+      ],
+      "debrief": {
+        "lesson": "Police and Bank Negara never ask you to transfer money or share a TAC over the phone.",
+        "card": "The faster you call 997, the more money can be frozen."
+      }
     },
     {
       "id": "baiting",
+      "title": "Baiting",
       "order": 4,
       "digit": 9,
       "badge": "Bait Breaker",
       "locationObjectId": "usbDrive",
       "objectiveText": "Something was dropped by the printer",
       "redFlags": [
-        { "id": "baiting-owner", "text": "Unknown owner." },
-        { "id": "baiting-label", "text": "Tempting \"confidential\" label." },
-        { "id": "baiting-shared", "text": "Left in a shared area." },
-        { "id": "baiting-timing", "text": "Appeared during a security incident." }
-      ]
+        {
+          "id": "baiting-owner",
+          "text": "Unknown owner."
+        },
+        {
+          "id": "baiting-label",
+          "text": "Tempting \"confidential\" label."
+        },
+        {
+          "id": "baiting-shared",
+          "text": "Left in a shared area."
+        },
+        {
+          "id": "baiting-timing",
+          "text": "Appeared during a security incident."
+        }
+      ],
+      "debrief": {
+        "lesson": "Never plug in a found device. Hand it to IT.",
+        "card": "Attackers plant drives in car parks, lobbies and printers. The file used a double extension to hide that it was a program. IT checks found devices on an isolated machine."
+      }
     },
     {
       "id": "tailgating",
+      "title": "Tailgating",
       "order": 5,
       "digit": 3,
       "badge": "Door Guardian",
@@ -80,15 +154,35 @@
       "objectiveText": "Someone is waiting at the server-room door",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
-        { "id": "tailgating-badge", "text": "No badge or visitor pass." },
-        { "id": "tailgating-hands", "text": "Hands full, so refusing feels rude." },
-        { "id": "tailgating-urgency", "text": "Urgency: \"boss is waiting\"." },
-        { "id": "tailgating-name", "text": "Name-dropping a real manager." },
-        { "id": "tailgating-timing", "text": "Arriving during a lockdown." }
-      ]
+        {
+          "id": "tailgating-badge",
+          "text": "No badge or visitor pass."
+        },
+        {
+          "id": "tailgating-hands",
+          "text": "Hands full, so refusing feels rude."
+        },
+        {
+          "id": "tailgating-urgency",
+          "text": "Urgency: \"boss is waiting\"."
+        },
+        {
+          "id": "tailgating-name",
+          "text": "Name-dropping a real manager."
+        },
+        {
+          "id": "tailgating-timing",
+          "text": "Arriving during a lockdown."
+        }
+      ],
+      "debrief": {
+        "lesson": "One card, one person.",
+        "card": "A polite line to use: \"Sorry, I can't let anyone in. Reception can sign you in.\""
+      }
     },
     {
       "id": "shoulderSurfing",
+      "title": "Shoulder surfing",
       "order": 6,
       "digit": 6,
       "badge": "Screen Shield",
@@ -96,14 +190,26 @@
       "objectiveText": "Enter the exit code at your workstation",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
-        { "id": "shoulder-behind", "text": "Someone standing directly behind you." },
-        { "id": "shoulder-interest", "text": "Unusual interest in your screen." },
-        { "id": "shoulder-smalltalk", "text": "Small talk used as a distraction." },
+        {
+          "id": "shoulder-behind",
+          "text": "Someone standing directly behind you."
+        },
+        {
+          "id": "shoulder-interest",
+          "text": "Unusual interest in your screen."
+        },
+        {
+          "id": "shoulder-smalltalk",
+          "text": "Small talk used as a distraction."
+        },
         {
           "id": "shoulder-stranger",
           "text": "A \"colleague\" you've never met, during a lockdown."
         }
-      ]
+      ],
+      "debrief": {
+        "lesson": "Check behind you, block the view, and lock your screen (Windows + L) when you step away."
+      }
     }
   ]
 }

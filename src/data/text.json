@@ -6,6 +6,74 @@
     "title": "This game needs WebGL",
     "body": "Please open this page in a recent version of Chrome, Edge or Firefox on a laptop or desktop."
   },
+  "common": {
+    "continue": "Continue",
+    "next": "Next",
+    "submit": "Submit",
+    "back": "Back",
+    "close": "Close"
+  },
+  "consent": {
+    "status": "PLACEHOLDER – researcher to replace with the approved information sheet",
+    "title": "Participant information and consent",
+    "paragraphs": [
+      "[Placeholder information sheet] You are invited to take part in a study about a game that teaches people to recognise social engineering attacks. The study is part of a Final Year Project at Universiti Putra Malaysia.",
+      "[Placeholder] Taking part involves a short quiz, playing the game for about 20 minutes, a second short quiz and a feedback form. The whole session takes about 35 minutes.",
+      "[Placeholder] No name, email address or other personal detail is collected. Your answers and in-game choices are stored under the participant code given to you by the researcher.",
+      "[Placeholder] Taking part is voluntary. You may stop at any time by closing this page, without giving a reason.",
+      "[Placeholder] Contact details of the researcher and supervisor go here."
+    ],
+    "checkbox": "I have read the information above and I agree to take part.",
+    "codeLabel": "Participant code",
+    "codeHint": "The code given to you by the researcher, for example P001. 3 to 12 letters, digits or hyphens.",
+    "codeError": "Please enter the participant code exactly as given: 3 to 12 letters, digits or hyphens.",
+    "agree": "I agree, continue",
+    "decline": "I do not agree",
+    "declinedTitle": "Thank you",
+    "declinedBody": "You chose not to take part, so nothing has been recorded. You can close this page now."
+  },
+  "title": {
+    "eyebrow": "Nexora Sdn Bhd · Security awareness",
+    "title": "Day One at Nexora",
+    "tagline": "It is your first day as an intern. At 5:00 pm the office locks down. Pass six security checks to earn the exit code.",
+    "start": "Start security briefing",
+    "howToPlay": "How to play"
+  },
+  "howToPlay": {
+    "title": "How to play",
+    "sections": [
+      {
+        "heading": "Goal",
+        "body": "The exit needs a 6-digit code. Each time you handle one of six attacks, the system releases one digit. Type the full code at your workstation to leave."
+      },
+      {
+        "heading": "Three outcomes",
+        "body": "Safe: you verify and report. You earn the digit, 100 XP and a badge. Partly safe: you avoid the attack but do not report it. You earn the digit and 50 XP. Unsafe: you fall for it. You see what happens, then try again."
+      },
+      {
+        "heading": "Lockdown timer",
+        "body": "You have 20:00. The timer stops while you read a debrief or pause the game. An unsafe choice costs 60 seconds. At 00:00 the lockdown fails."
+      },
+      {
+        "heading": "Breach Meter",
+        "body": "Every unsafe choice fills one of three slots. The third breach ends the game."
+      },
+      {
+        "heading": "Hints",
+        "body": "You have 3 hints. Press H to highlight one warning sign you have not found yet. Each hint costs 30 seconds."
+      },
+      {
+        "heading": "Controls",
+        "body": "WASD to move, mouse to look, E or left click to interact, I to inspect a screen, H for a hint, Tab for badges, Esc to pause."
+      }
+    ]
+  },
+  "intro": {
+    "stubNote": "The animated introduction is built in Milestone 5. This page stands in for it.",
+    "time1": "4:55 pm",
+    "time2": "5:00 pm",
+    "skip": "Skip"
+  },
   "world": {
     "clickToLook": "Click to look around",
     "clickToLookHint": "WASD to move · Mouse to look · E to interact · Esc to release the mouse",
@@ -18,7 +86,7 @@
     "xpLabel": "XP",
     "objective": "Objective {n} / {total}",
     "tutorialObjectiveTitle": "Tutorial",
-    "tutorialObjective": "Walk to your desk and look around",
+    "tutorialObjective": "Walk to your desk and look around. Press Enter to start the lockdown",
     "exitCodeObjective": "Type the exit code on your workstation",
     "hintButton": "Hint · {n} left · −{cost} s",
     "hintKey": "H",
@@ -29,6 +97,7 @@
     "progressClose": "Press Tab to close",
     "badgeEarned": "Earned",
     "badgeLocked": "Not yet earned",
+    "badgeMissed": "Missed",
     "bonusBadgeNote": "Awarded when you escape"
   },
   "pa": {
@@ -42,6 +111,37 @@
     "speedEscaper": { "name": "Speed Escaper", "how": "Escape with more than 8:00 left" },
     "reporter": { "name": "Reporter", "how": "Safe on the first try in all 6 checks" },
     "scenarioHow": "Safe on the first try"
+  },
+  "outcomes": {
+    "safe": "Safe",
+    "partly": "Partly safe",
+    "unsafe": "Breach"
+  },
+  "debrief": {
+    "title": "Debrief",
+    "redFlags": "Red flags",
+    "lesson": "Lesson",
+    "digit": "Exit code digit released: {digit}",
+    "xp": "+{xp} XP",
+    "badge": "Badge earned: {badge}",
+    "breach": "Breach Meter +1 · −{seconds} s",
+    "retry": "Try again",
+    "defaultTip": "Avoiding the attack protects you. Reporting it protects everyone."
+  },
+  "stub": {
+    "note": "Stand-in for the real scenario, which is built in Milestone 4 or 5.",
+    "prompt": "{title}: what do you do?",
+    "safe": "Verify and report (safe)",
+    "partly": "Ignore or avoid it (partly safe)",
+    "unsafe": "Fall for it (unsafe)",
+    "leave": "Step away for now",
+    "consequenceTitle": "Consequence",
+    "consequenceBody": "The attack succeeded. The real consequence sequence for this scenario is built in Milestone 4 or 5.",
+    "clue": "Clue: a new objective has appeared.",
+    "codePrompt": "Exit release: enter the 6-digit code.",
+    "codeCorrect": "Type the digits shown on the HUD",
+    "codeWrong": "Type 000000",
+    "codeRejected": "Wrong code. Try again."
   },
   "pause": {
     "title": "Paused",
@@ -65,5 +165,57 @@
     "escaped": "Escaped",
     "failed": "Lockdown Failed",
     "quit": "Session ended"
+  },
+  "ending": {
+    "summary": {
+      "clean": "All six checks passed with no breaches. The exit door is open.",
+      "escaped": "You released the exit code, but some attacks got through.",
+      "failedBreaches": "Three breaches. IT has taken over the lockdown.",
+      "failedTimeout": "The lockdown timer reached 00:00 before the exit code was complete."
+    },
+    "timeUsed": "Time used",
+    "xp": "XP",
+    "breaches": "Breaches",
+    "badges": "Badges",
+    "voicemail": "Voicemail",
+    "voicemailIds": { "clean": "AIN_04", "escaped": "AIN_05", "failed": "AIN_06" },
+    "breachedTitle": "Attacks that got through",
+    "reachedTitle": "Checks reached",
+    "missedTitle": "Red flags you did not find",
+    "noneMissed": "None. You found every red flag in the checks you reached.",
+    "report": "Write the incident report",
+    "continueReplay": "Continue"
+  },
+  "quiz": {
+    "progress": "Question {n} of {total}",
+    "scoreTitle": "Incident report submitted",
+    "score": "You answered {score} of {total} correctly."
+  },
+  "feedback": {
+    "openOptional": "Optional",
+    "incomplete": "Please rate every statement before submitting. {n} still to answer."
+  },
+  "thanks": {
+    "title": "Thank you for taking part",
+    "body": "Your session is complete.",
+    "scores": "Security check before: {pre} / {total} · Incident report after: {post} / {total}",
+    "habitsTitle": "Six habits to take with you",
+    "habitsAttack": "Attack",
+    "habitsHabit": "Habit",
+    "habits": [
+      { "attack": "Phishing", "habit": "Check the sender, hover before you click, report to IT" },
+      { "attack": "Smishing", "habit": "Real jobs never ask you to pay; block and report" },
+      { "attack": "Vishing", "habit": "Hang up, call the official number, report to 997" },
+      { "attack": "Baiting", "habit": "Never plug in a found device; hand it to IT" },
+      { "attack": "Tailgating", "habit": "One card, one person; send visitors to reception" },
+      {
+        "attack": "Shoulder surfing",
+        "habit": "Check behind you, block the view, lock your screen"
+      }
+    ],
+    "scammed": "Scammed? Call your bank and NSRC 997 immediately.",
+    "playAgain": "Play again",
+    "close": "Close",
+    "closed": "You can close this tab now."
   }
 }

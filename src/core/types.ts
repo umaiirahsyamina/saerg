@@ -16,6 +16,8 @@ export interface RedFlag {
 /** The parts of a scenario the core logic needs. The full entry is in scenarios.json. */
 export interface ScenarioInfo {
   id: string;
+  /** Display name, e.g. "Phishing". */
+  title: string;
   /** 1 to 6. Scenarios are always played in this order. */
   order: number;
   /** The exit-code digit this scenario releases. */
@@ -27,6 +29,12 @@ export interface ScenarioInfo {
   /** Text for the objective card. */
   objectiveText: string;
   redFlags: RedFlag[];
+  debrief: {
+    /** The one-line lesson shown at the end of the debrief. */
+    lesson: string;
+    /** Optional extra fact shown on a card. */
+    card?: string;
+  };
 }
 
 /** What happened when an outcome was applied. Used by the HUD, debrief and analytics. */

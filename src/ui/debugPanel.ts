@@ -11,6 +11,8 @@
  *   ?debug=1&do=lockdown,safe,unsafe,time:185
  *
  * Commands: lockdown · scenario:N (1–6) · safe · partly · unsafe · breach · hint
+ *           interact (open the current scenario) · key:CODE (press a key, e.g. key:Digit2)
+ *           click:SELECTOR (click a page element, e.g. click:.menu-button)
  *           time:SECONDS · code · state:NAME · progress · pause · reset
  *
  * This panel is a tool, not part of the game, so its labels are not in text.json.
@@ -23,6 +25,10 @@ import { el } from "./dom";
 export interface DebugPanelOptions {
   /** Extra readout lines (player position, frame rate). */
   getWorldInfo: () => string;
+  /** Called before every debug action, to close any scenario panel that is open. */
+  beforeAction: () => void;
+  /** Open the current scenario (the same as pressing E on its object). */
+  startScenario: () => void;
   /** Open the pause menu (the same as pressing Esc). */
   openPause: () => void;
   /** Open or close the Tab progress panel. */
@@ -87,8 +93,24 @@ export function createDebugPanel(
   }
 
   function runCommand(command: string): void {
-    const [name, argument] = command.trim().split(":");
+    // Split at the first ":" only, so the argument may itself contain colons.
+    const separator = command.indexOf(":");
+    const name = (separator < 0 ? command : command.slice(0, separator)).trim();
+    const argument = separator < 0 ? "" : command.slice(separator + 1).trim();
+    // Most commands change the game directly, so close any open scenario panel first.
+    // The commands in this list are the ones that work WITH an open panel.
+    if (!["interact", "key", "click", "progress", "pause"].includes(name)) {
+      options.beforeAction();
+    }
     switch (name) {
+      case "interact":
+        return options.startScenario();
+      case "click":
+        // Clicks the first element matching a CSS selector, e.g. click:.menu-button
+        return document.querySelector<HTMLElement>(argument)?.click();
+      case "key":
+        // Pretends a key was pressed, e.g. key:Digit2 picks the second choice.
+        return void window.dispatchEvent(new KeyboardEvent("keydown", { code: argument }));
       case "lockdown":
         return startLockdown();
       case "scenario":
@@ -133,10 +155,13 @@ export function createDebugPanel(
     element.append(...children);
     return element;
   };
-  const button = (label: string, action: () => void): HTMLButtonElement => {
+  const button = (label: string, action: () => void, keepPanels = false): HTMLButtonElement => {
     const element = el("button", "", label);
     element.type = "button";
     element.addEventListener("click", () => {
+      if (!keepPanels) {
+        options.beforeAction();
+      }
       action();
       element.blur(); // keep WASD / E working after a click
     });
@@ -224,7 +249,13 @@ export function createDebugPanel(
   autoPause.checked = false;
   autoPause.addEventListener("change", () => options.setAutoPause(autoPause.checked));
   autoPauseLabel.append(autoPause, el("span", "", "Pause when Esc releases the mouse"));
-  panel.append(autoPauseLabel, row(button("Open pause menu", options.openPause)));
+  panel.append(
+    autoPauseLabel,
+    row(
+      button("Open scenario", options.startScenario, true),
+      button("Pause menu", options.openPause, true),
+    ),
+  );
 
   uiRoot.append(panel);
   // With the panel open you need the mouse free without pausing, so start with auto-pause off.

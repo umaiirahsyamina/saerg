@@ -1,0 +1,306 @@
+{
+  "status": "DRAFT – researcher to replace with validated items",
+  "_readme": [
+    "Form A is the pre-quiz, Form B is the post-quiz. 12 items each, 2 per attack type.",
+    "Items A1/B1, A2/B2, ... are written as parallel pairs: same attack, same skill, similar difficulty.",
+    "answer is the position of the correct option, counting from 0.",
+    "Options are shown in the order written here."
+  ],
+  "forms": {
+    "A": {
+      "title": "HR · First-day security check",
+      "intro": "Before you start, HR would like to know how you would handle a few everyday situations. There are 12 short questions. Choose the answer closest to what you would really do.",
+      "items": [
+        {
+          "id": "A1",
+          "attack": "phishing",
+          "question": "An email from \"IT Support\" says your account will be disabled in 15 minutes unless you click a link to verify it. What is the best first step?",
+          "options": [
+            "Click the link quickly so the account is not disabled",
+            "Check the sender's address and report the email to IT",
+            "Reply to the email and ask if it is real",
+            "Forward it to your colleagues to warn them"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "A2",
+          "attack": "phishing",
+          "question": "Before clicking a button in an email, how can you see where it really leads?",
+          "options": [
+            "Hover the mouse over the button and read the address shown",
+            "Read the text written on the button",
+            "Check that the email has a company logo",
+            "Click it and see which page opens"
+          ],
+          "answer": 0
+        },
+        {
+          "id": "A3",
+          "attack": "smishing",
+          "question": "An unknown number messages you on WhatsApp offering RM300 a day for liking products online. What does this most likely mean?",
+          "options": [
+            "A normal part-time job offer",
+            "A marketing survey by a real company",
+            "A job scam",
+            "A message sent to the wrong person"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "A4",
+          "attack": "smishing",
+          "question": "An online \"employer\" pays you RM15 for a small task, then asks for an RM100 deposit to unlock better-paid tasks. What should you do?",
+          "options": [
+            "Pay, because they have already paid you once",
+            "Ask them to reduce the deposit",
+            "Pay only half first to test them",
+            "Stop, block the number and report it"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "A5",
+          "attack": "vishing",
+          "question": "A caller says he is a police inspector and that a warrant for your arrest will be issued tonight. What is the safest response?",
+          "options": [
+            "Stay on the line and follow his instructions",
+            "Hang up and call the police on their official number",
+            "Give your IC number so he can check his records",
+            "Ask him to send the warrant by WhatsApp"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "A6",
+          "attack": "vishing",
+          "question": "A caller who says he is from the bank asks you to read out the TAC that was just sent to your phone. What should you do?",
+          "options": [
+            "Read it out, because bank officers need it to protect your account",
+            "Read out only the first three digits",
+            "Never share it, hang up and call the bank yourself",
+            "Ask for his staff number first, then read it out"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "A7",
+          "attack": "baiting",
+          "question": "You find a USB drive labelled \"Salary & Bonus – Confidential\" beside the office printer. What should you do?",
+          "options": [
+            "Hand it to IT without plugging it in",
+            "Plug it into your computer to find the owner",
+            "Leave it where it is",
+            "Take it home and check it on your own laptop"
+          ],
+          "answer": 0
+        },
+        {
+          "id": "A8",
+          "attack": "baiting",
+          "question": "Why do attackers leave USB drives in places like car parks, lobbies and printer areas?",
+          "options": [
+            "They have lost them by accident",
+            "To advertise their company",
+            "To give away free storage",
+            "They hope someone curious will plug one into a work computer"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "A9",
+          "attack": "tailgating",
+          "question": "You tap your access card at a secure door. A delivery person with full hands, and no badge, asks you to hold it open. What should you do?",
+          "options": [
+            "Hold the door, because it would be rude not to",
+            "Let them in but watch where they go",
+            "Politely refuse and direct them to reception or security",
+            "Ask a colleague to let them in instead"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "A10",
+          "attack": "tailgating",
+          "question": "What does the rule \"one card, one person\" mean?",
+          "options": [
+            "Each employee may own only one access card",
+            "Each person must use their own card to enter, and nobody follows in behind",
+            "One card can be shared by one team",
+            "Visitors get one card for the whole group"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "A11",
+          "attack": "shoulderSurfing",
+          "question": "You are about to type your password and someone you do not know is standing right behind you. What should you do?",
+          "options": [
+            "Type quickly so they cannot follow",
+            "Type it anyway, they are probably a colleague",
+            "Cover the keyboard with one hand and carry on",
+            "Ask them to step back and block the view before typing"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "A12",
+          "attack": "shoulderSurfing",
+          "question": "What should you do with your computer when you leave your desk for a short while?",
+          "options": [
+            "Lock the screen",
+            "Turn the screen brightness down",
+            "Leave it on so you can continue quickly",
+            "Close your open documents only"
+          ],
+          "answer": 0
+        }
+      ]
+    },
+    "B": {
+      "title": "Incident report",
+      "intro": "IT needs a short incident report after tonight's lockdown. There are 12 questions. Choose the best answer for each.",
+      "items": [
+        {
+          "id": "B1",
+          "attack": "phishing",
+          "question": "An email from \"HR Payroll\" says your salary will be held back unless you confirm your bank details today through a link. What is the best first step?",
+          "options": [
+            "Check the sender's address and report the email to IT",
+            "Open the link and fill in the form before the deadline",
+            "Reply with your bank details instead of using the link",
+            "Delete it and say nothing"
+          ],
+          "answer": 0
+        },
+        {
+          "id": "B2",
+          "attack": "phishing",
+          "question": "A login page looks exactly like your company portal. Which check tells you most reliably whether it is genuine?",
+          "options": [
+            "The page uses the company colours",
+            "The page shows the company logo",
+            "The web address is the company's real domain",
+            "The page loads quickly"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "B3",
+          "attack": "smishing",
+          "question": "A Telegram message from a stranger offers RM500 a day for rating hotels from your phone. What does this most likely mean?",
+          "options": [
+            "A real travel company is hiring",
+            "A job scam",
+            "A friend has recommended you",
+            "A government job programme"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "B4",
+          "attack": "smishing",
+          "question": "After two small payouts, an online \"employer\" says you must pay a registration fee to continue earning. What should you do?",
+          "options": [
+            "Pay, because the earlier payouts prove it is real",
+            "Pay with a credit card to be safe",
+            "Ask a friend to share the fee with you",
+            "Stop, block the number and report it"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "B5",
+          "attack": "vishing",
+          "question": "A caller says she is from the tax office and that your account will be frozen today unless you act now. What is the safest response?",
+          "options": [
+            "Follow her instructions to avoid the freeze",
+            "Give your IC number so she can find your file",
+            "Hang up and call the tax office on its official number",
+            "Ask her to call back later"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "B6",
+          "attack": "vishing",
+          "question": "A caller says your savings are at risk and must be moved to a \"safe government account\" straight away. What should you do?",
+          "options": [
+            "Refuse, hang up, then call your bank and 997",
+            "Transfer a small amount first to test the account",
+            "Transfer the money, then check with the bank",
+            "Ask for the account holder's name before transferring"
+          ],
+          "answer": 0
+        },
+        {
+          "id": "B7",
+          "attack": "baiting",
+          "question": "You find a memory card labelled \"Exam answers\" on a table in a shared study room. What should you do?",
+          "options": [
+            "Put it in your laptop to see whose it is",
+            "Hand it to IT or the office without opening it",
+            "Leave it for someone else to deal with",
+            "Keep it, because nobody has claimed it"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "B8",
+          "attack": "baiting",
+          "question": "A file on a found drive is named \"Bonus_2026.xlsx.exe\". What does the name tell you?",
+          "options": [
+            "It is a normal spreadsheet",
+            "It is a spreadsheet protected by a password",
+            "It is a backup copy of a spreadsheet",
+            "It is a program pretending to be a spreadsheet"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "B9",
+          "attack": "tailgating",
+          "question": "A person in a contractor's uniform, without a visitor pass, says the manager is expecting them and asks you to let them into a restricted room. What should you do?",
+          "options": [
+            "Let them in, because they named the manager",
+            "Let them in and tell the manager afterwards",
+            "Politely refuse and ask them to sign in at reception",
+            "Lend them your access card for a few minutes"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "B10",
+          "attack": "tailgating",
+          "question": "Which sentence is a polite and safe way to refuse someone who wants to follow you through a secure door?",
+          "options": [
+            "\"Sorry, I can't let anyone in. Reception can sign you in.\"",
+            "\"Okay, but be quick.\"",
+            "\"I'll hold it, just don't tell anyone.\"",
+            "\"Wait here, I'll leave the door open for you.\""
+          ],
+          "answer": 0
+        },
+        {
+          "id": "B11",
+          "attack": "shoulderSurfing",
+          "question": "You need to enter your banking PIN on your phone in a crowded lift lobby and someone is looking over your shoulder. What should you do?",
+          "options": [
+            "Enter it quickly",
+            "Enter it, because strangers will not remember it",
+            "Hold the phone a little lower and carry on",
+            "Wait or move away, and shield the screen before entering it"
+          ],
+          "answer": 3
+        },
+        {
+          "id": "B12",
+          "attack": "shoulderSurfing",
+          "question": "Which keyboard shortcut locks a Windows computer when you step away?",
+          "options": ["Ctrl + S", "Windows + L", "Alt + F4", "Ctrl + Z"],
+          "answer": 1
+        }
+      ]
+    }
+  }
+}

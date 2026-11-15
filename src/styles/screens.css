@@ -1,0 +1,662 @@
+/* ------------------------------------------------------------------
+   Full-page screens (consent, title, quiz, ending, feedback, thanks)
+   and the in-game panels (choices, debrief, consequence message).
+   ------------------------------------------------------------------ */
+
+/* ---------- The layer that holds a full-page screen ---------- */
+.screen-layer {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: start center;
+  padding: 32px 16px;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.screen {
+  width: min(560px, 100%);
+  margin: auto 0; /* centred when short, top-aligned and scrollable when tall */
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.screen-wide {
+  width: min(760px, 100%);
+}
+
+.screen-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  outline: none; /* focused by script for screen readers, not by the user */
+}
+
+.title-name {
+  font-size: 2.4rem;
+}
+
+.screen-eyebrow {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.screen-text {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.screen-note {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.screen-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.screen-buttons .menu-button {
+  flex: 1;
+}
+
+.menu-button:disabled {
+  color: var(--text-muted);
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.menu-button:disabled:hover {
+  border-color: var(--border-strong);
+}
+
+/* ---------- Form fields ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label {
+  font-weight: 500;
+}
+
+.field-input {
+  min-height: 44px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+}
+
+textarea.field-input {
+  resize: vertical;
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.field-error {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--danger);
+}
+
+/* ---------- Consent ---------- */
+.consent-sheet {
+  max-height: 34vh;
+  padding: 4px 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-y: auto;
+  line-height: 1.55;
+}
+
+.consent-check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.consent-check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* ---------- How to play ---------- */
+.how-list {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.how-list dt {
+  margin-top: 10px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.how-list dd {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ---------- Intro stand-in ---------- */
+.intro-line {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.intro-line strong {
+  margin-right: 8px;
+  color: var(--accent);
+}
+
+/* ---------- Quiz ---------- */
+.quiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quiz-progress-label {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.quiz-progress {
+  width: 100%;
+}
+
+.quiz-question {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quiz-question legend {
+  padding: 0;
+  margin-bottom: 12px;
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+/* Every option looks the same, selected or not, apart from the radio dot and border. */
+.quiz-option {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.quiz-option:hover,
+.quiz-option:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.quiz-option input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.quiz-score-title {
+  margin: 0;
+  font-size: 1.2rem;
+  outline: none;
+}
+
+.quiz-score {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+}
+
+/* The post-quiz is dressed as an IT form: a header strip and a monospaced title. */
+.quiz-report {
+  border-top: 4px solid var(--accent);
+}
+
+.quiz-report .screen-title {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- Ending ---------- */
+.ending-rank-escaped {
+  color: var(--good);
+}
+
+.ending-rank-failed {
+  color: var(--danger);
+}
+
+.ending-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ending-stats div {
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.ending-stats dt {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ending-stats dd {
+  margin: 4px 0 0;
+  font-family: var(--font-mono);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.ending-voicemail {
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+}
+
+.ending-voicemail p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.ending-voicemail-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.ending-section h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.ending-list {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* ---------- Feedback survey ---------- */
+.survey,
+.survey-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.survey-group h2 {
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+  color: var(--accent);
+}
+
+.survey-item {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.survey-item legend {
+  padding: 0;
+  float: left; /* keeps the legend inside the border box */
+  width: 100%;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+
+.survey-item.is-missing {
+  border-color: var(--danger);
+}
+
+.survey-scale {
+  clear: both;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.survey-scale-end {
+  flex: 1;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.survey-scale-end:last-child {
+  text-align: right;
+}
+
+.survey-choice {
+  min-width: 44px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.survey-choice:hover,
+.survey-choice:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.survey-choice input {
+  accent-color: var(--accent);
+}
+
+/* ---------- Thanks ---------- */
+.thanks-scores {
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.habits {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.habits caption {
+  margin-bottom: 8px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.habits th,
+.habits td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+  line-height: 1.4;
+}
+
+.habits thead th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.habits tbody th {
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.thanks-scammed {
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* ---------- In-game panels ---------- */
+.overlay-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.overlay-backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(15 20 25 / 78%);
+  overflow-y: auto;
+  pointer-events: auto;
+}
+
+/* Choice panel: bottom centre, like a dialogue box. */
+.choice-panel {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 22px;
+  outline: none;
+  pointer-events: auto;
+}
+
+.choice-speaker {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.choice-prompt {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* All choice buttons are identical, so the style never hints at the safe answer. */
+.choice-button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice-button:hover {
+  border-color: var(--accent);
+}
+
+.choice-button kbd {
+  flex: none;
+  min-width: 26px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Debrief */
+.debrief,
+.message-dialog {
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.debrief h2,
+.message-dialog h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  outline: none;
+}
+
+.debrief h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.debrief-outcome {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.debrief-outcome.is-safe {
+  color: var(--good);
+}
+
+.debrief-outcome.is-partly {
+  color: var(--accent);
+}
+
+.debrief-outcome.is-unsafe {
+  color: var(--danger);
+}
+
+.debrief-rewards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.debrief-rewards li {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.debrief-tip {
+  margin: 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+  border-radius: 0 8px 8px 0;
+  line-height: 1.45;
+}
+
+.debrief-flags {
+  margin: 0;
+  padding-left: 22px;
+  min-height: 7.5em; /* reserve room so the panel does not jump as flags appear */
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.debrief-flags li {
+  animation: debrief-appear 0.35s ease-out;
+}
+
+.debrief-flags li::marker {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+@keyframes debrief-appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.debrief-lesson p {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.debrief-lesson .debrief-card {
+  margin-top: 8px;
+  padding: 10px 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.message-dialog p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.message-dialog.is-danger {
+  border-color: var(--danger);
+}
+
+.message-dialog.is-danger h2 {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .debrief-flags li {
+    animation: none;
+  }
+}

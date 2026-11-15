@@ -25,6 +25,11 @@
   box-sizing: border-box;
 }
 
+/* Dark scrollbars to match the dark panels. */
+html {
+  scrollbar-color: var(--border-strong) var(--bg);
+}
+
 html,
 body {
   width: 100%;

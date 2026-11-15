@@ -59,6 +59,18 @@ server reloads. Open the game with `?debug=1` to see your position (x, z) and th
 - `npm test` checks that every file named in `assets.json` exists.
 - Original, uncompressed models are kept locally in `assets-source/` (not in Git).
 
+## Editing the wording
+
+All text shown to participants is in `src/data/`, so it can be changed without touching code:
+
+| File             | Contents                                                                  |
+| ---------------- | ------------------------------------------------------------------------- |
+| `text.json`      | Consent sheet (placeholder), title, how to play, HUD, endings, thanks     |
+| `quiz.json`      | Pre-quiz (Form A) and post-quiz (Form B). **Draft items, to be replaced** |
+| `survey.json`    | SUS items, MEEGA+ placeholders and the two open questions                 |
+| `scenarios.json` | The six scenarios: objectives, red flags, lessons                         |
+| `voice.json`     | Voice line IDs, audio files and subtitles                                 |
+
 ## Debug panel
 
 Open the game with `?debug=1` to get a panel that can jump to any state or scenario, apply a
@@ -71,7 +83,8 @@ http://localhost:5173/?debug=1&do=lockdown,safe,unsafe,time:185
 ```
 
 Commands: `lockdown`, `scenario:N` (1 to 6), `safe`, `partly`, `unsafe`, `breach`, `hint`,
-`time:SECONDS`, `code` (enter the exit code), `state:NAME`, `progress`, `pause`, `reset`.
+`time:SECONDS`, `code` (enter the exit code), `state:NAME`, `interact` (open the current scenario),
+`key:CODE` (press a key, for example `key:Digit2`), `click:SELECTOR`, `progress`, `pause`, `reset`.
 
 ## Third-party assets
 

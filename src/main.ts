@@ -1,7 +1,7 @@
 /**
  * main.ts — entry point. Runs once when the page loads and connects the parts:
  *
- *   world (3D)  ←→  game (rules)  ←→  UI (HUD, pause menu, debug panel)
+ *   world (3D)  ←→  game (rules)  ←→  UI (screens, HUD, panels, pause menu)
  *
  * 1. Start the Babylon.js engine (or show a friendly message if WebGL is missing).
  * 2. Show the loading screen and build the 3D world.
@@ -15,19 +15,22 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import "./styles/main.css";
 import "./styles/hud.css";
 import "./styles/menus.css";
+import "./styles/screens.css";
 import { DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
+import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
 import type { ScenarioInfo } from "./core/types";
 import scenariosJson from "./data/scenarios.json";
 import text from "./data/text.json";
+import { createStubFlow } from "./scenarios/stubFlow";
 import { createCrosshair } from "./ui/crosshair";
 import { createDebugPanel } from "./ui/debugPanel";
-import { fill } from "./ui/dom";
+import { el, fill } from "./ui/dom";
 import { createHud } from "./ui/hud";
 import { showLoadingScreen } from "./ui/loadingScreen";
 import { createPauseMenu } from "./ui/pauseMenu";
-import { createStateStub } from "./ui/stateStub";
+import { createScreenManager } from "./ui/screens";
 import { showWebGLError } from "./ui/webglError";
 import { createWorld } from "./world/createWorld";
 
@@ -70,42 +73,74 @@ async function start(): Promise<void> {
 
   // ------------------------------------------------------- game logic + UI
   const game = new Game(scenariosJson.scenarios as ScenarioInfo[]);
+  const session = new Session();
   const settings = new Settings(window.localStorage);
 
+  // The order here is the stacking order on screen: later ones sit on top.
   const hud = createHud(uiRoot);
   const crosshair = createCrosshair(uiRoot);
+  const overlayRoot = el("div", "overlay-root"); // choice panel, debrief, consequence
+  uiRoot.append(overlayRoot);
+  const screens = createScreenManager(uiRoot, { game, session });
   const pauseMenu = createPauseMenu(uiRoot, settings);
-  const stateStub = createStateStub(uiRoot, game);
 
   /** Normally Esc (which frees the mouse) opens the pause menu. The debug panel can switch that off. */
   let autoPause = true;
   let pauseOpenedAt = 0;
   let wasPointerLocked = false;
+  /** True while a scenario panel (choices, debrief, ...) is open over the 3D view. */
+  let overlayOpen = false;
+  /** Set just before WE release the mouse, so that release is not mistaken for Esc. */
+  let expectingUnlock = false;
+
+  /** Frees the mouse on purpose (a panel or screen needs it), without opening the pause menu. */
+  function releasePointer(): void {
+    if (world.player.isPointerLocked) {
+      expectingUnlock = true;
+      document.exitPointerLock();
+    }
+  }
 
   /** Makes the 3D world and the HUD match the game state. */
   function syncWorld(): void {
-    const playing = game.isPlayable && !game.isPaused;
-    world.player.enabled = playing;
-    world.interactables.enabled = playing;
-    hud.setVisible(game.isPlayable && game.state !== "INTRO");
-    crosshair.setVisible(game.isPlayable);
+    const inOffice = game.isPlayable && !screens.isOpen;
+    const walking = inOffice && !game.isPaused && !overlayOpen;
+    world.player.enabled = walking;
+    world.interactables.enabled = walking;
+    hud.setVisible(inOffice);
+    crosshair.setVisible(inOffice && !overlayOpen);
     crosshair.setPointerLocked(world.player.isPointerLocked || pauseMenu.isOpen);
-    if (!game.isPlayable && world.player.isPointerLocked) {
-      document.exitPointerLock();
+    if (!walking) {
+      releasePointer();
     }
-    stateStub.refresh();
   }
 
+  /** Called by scenario panels when they open and close. */
+  function setOverlayOpen(open: boolean): void {
+    overlayOpen = open;
+    syncWorld();
+    if (!open && game.isPlayable && !screens.isOpen && !pauseMenu.isOpen) {
+      // Closing a panel is a click or key press, so the browser lets us take the mouse back.
+      world.player.lockPointer();
+    }
+  }
+
+  // TEMPORARY (Milestone 3): plain three-way choices instead of the real scenarios.
+  const scenarioFlow = createStubFlow({
+    game,
+    overlayRoot,
+    setOverlayOpen,
+    showNotice: (message) => hud.showNotice(message),
+  });
+
+  // ------------------------------------------------------------ pause menu
   function openPause(): void {
-    if (pauseMenu.isOpen || !game.isPlayable) {
+    if (pauseMenu.isOpen || !game.isPlayable || screens.isOpen) {
       return;
     }
     game.setPaused(true);
     pauseMenu.open();
     pauseOpenedAt = performance.now();
-    if (world.player.isPointerLocked) {
-      document.exitPointerLock();
-    }
     syncWorld();
   }
 
@@ -115,10 +150,11 @@ async function start(): Promise<void> {
     syncWorld();
   }
 
-  // ------------------------------------------------------------ pause menu
   pauseMenu.onResume = () => {
     closePause();
-    world.player.lockPointer();
+    if (!overlayOpen) {
+      world.player.lockPointer();
+    }
   };
   pauseMenu.onQuit = () => {
     pauseMenu.close();
@@ -127,9 +163,13 @@ async function start(): Promise<void> {
 
   document.addEventListener("pointerlockchange", () => {
     const locked = world.player.isPointerLocked;
-    // Pressing Esc makes the browser release the mouse; that is our "pause" signal.
-    if (wasPointerLocked && !locked && autoPause) {
-      openPause();
+    if (wasPointerLocked && !locked) {
+      if (expectingUnlock) {
+        expectingUnlock = false; // we released the mouse ourselves
+      } else if (autoPause) {
+        // Pressing Esc makes the browser release the mouse; that is our "pause" signal.
+        openPause();
+      }
     }
     wasPointerLocked = locked;
     crosshair.setPointerLocked(locked || pauseMenu.isOpen);
@@ -149,13 +189,18 @@ async function start(): Promise<void> {
     if (event.repeat) {
       return;
     }
-    if (event.code === "Escape" && pauseMenu.isOpen) {
-      if (performance.now() - pauseOpenedAt > ESCAPE_GUARD_MS) {
-        closePause();
+    if (event.code === "Escape") {
+      if (pauseMenu.isOpen) {
+        if (performance.now() - pauseOpenedAt > ESCAPE_GUARD_MS) {
+          closePause();
+        }
+      } else if (overlayOpen) {
+        // With a panel open the mouse is already free, so Esc reaches us as a normal key.
+        openPause();
       }
       return;
     }
-    if (!game.isPlayable || game.isPaused) {
+    if (!game.isPlayable || game.isPaused || screens.isOpen) {
       return;
     }
     if (event.code === "KeyH") {
@@ -163,19 +208,19 @@ async function start(): Promise<void> {
     } else if (event.code === "Tab") {
       event.preventDefault(); // stop the browser moving focus to the next button
       hud.toggleProgress();
+    } else if (event.code === "Enter" && game.state === "TUTORIAL" && !overlayOpen) {
+      // TEMPORARY: the real tutorial (Milestone 5) starts the lockdown when it ends.
+      game.startLockdown();
     }
   });
 
-  // ---------------------------------------------------- world → game → HUD
+  // ---------------------------------------------------- world → game → UI
   world.interactables.onTargetChange = (target) => crosshair.setTarget(target);
   world.interactables.onInteract = (id) => {
-    const kind = game.checkInteraction(id);
-    if (kind === "later") {
-      return; // the "wrongOrder" event below shows the message
+    // "later" objects show "Not now..." through the wrongOrder event below.
+    if (game.checkInteraction(id) === "current") {
+      scenarioFlow.start();
     }
-    // Scenarios take over here in Milestone 4. For now, just confirm the interaction.
-    console.info(`[SAERG] Interacted with "${id}" (${kind})`);
-    crosshair.flash(`Interacted: ${id}`);
   };
 
   game.events.on("wrongOrder", () => {
@@ -184,8 +229,18 @@ async function start(): Promise<void> {
   });
   game.events.on("timerWarning", () => hud.showPa(text.pa.threeMinutes));
   game.events.on("stateChanged", ({ to }) => {
+    if (to !== "LOCKDOWN") {
+      scenarioFlow.reset(); // e.g. the timer ran out while a panel was open
+    }
+    if (pauseMenu.isOpen && !game.isPlayable) {
+      pauseMenu.close();
+    }
+    screens.show(to);
     syncWorld();
-    if (to === "FAILED") {
+
+    if (to === "LOCKDOWN") {
+      hud.showPa(text.pa.lockdown);
+    } else if (to === "FAILED") {
       // Milestone 5 plays a failure sequence here. Until then, go straight to the ending.
       window.setTimeout(() => game.finishFailure(), 0);
     } else if (to === "EXIT_SEQUENCE") {
@@ -208,9 +263,8 @@ async function start(): Promise<void> {
     hud.render(game.snapshot());
   });
 
-  // TEMPORARY until Milestone 3 adds the consent, title and quiz screens:
-  // skip straight from BOOT to the tutorial (free roam, timer not started).
-  game.debugJumpToState("TUTORIAL");
+  // Loading is finished: BOOT → CONSENT.
+  game.goTo("CONSENT");
 
   // ------------------------------------------------------------------ debug
   if (DEBUG_FLAGS.debug) {
@@ -223,6 +277,8 @@ async function start(): Promise<void> {
           `${engine.getFps().toFixed(0)} fps · ${world.scene.getActiveMeshes().length} meshes drawn`
         );
       },
+      beforeAction: () => scenarioFlow.reset(),
+      startScenario: () => scenarioFlow.start(),
       openPause,
       toggleProgress: () => hud.toggleProgress(),
       setAutoPause: (enabled) => (autoPause = enabled),
