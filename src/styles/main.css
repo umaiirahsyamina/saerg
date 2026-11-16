@@ -59,7 +59,16 @@ body {
   pointer-events: none;
 }
 
-#ui-root > * {
+/* Only real screens and panels take the mouse. Full-screen helper layers (the HUD,
+   the crosshair layer, the overlay holder) must stay "click-through", otherwise
+   they would swallow the click that captures the mouse for looking around. */
+.loading-screen,
+.message-panel,
+.screen-layer,
+.pause-backdrop,
+.debug-panel,
+.tutorial-banner,
+.tooltip-card {
   pointer-events: auto;
 }
 
