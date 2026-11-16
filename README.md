@@ -83,26 +83,30 @@ A test case can also be opened with one link by adding `&do=` and a list of comm
 http://localhost:5173/?debug=1&fast=1&do=scenario:3,interact,option:answer,option:protest,option:report-2,option:call-997
 ```
 
-| Command                                    | What it does                                                   |
-| ------------------------------------------ | -------------------------------------------------------------- |
-| `lockdown`                                 | Start the lockdown at scenario 1                               |
-| `scenario:N`                               | Jump to scenario N (1 to 6); earlier digits are granted        |
-| `interact`                                 | Open the current scenario (like pressing E on its object)      |
-| `option:ID`                                | Choose an option by its `id` in `scenarios.json`               |
-| `click:SELECTOR`                           | Click a page element, e.g. `click:.debrief .menu-button`       |
-| `key:CODE`                                 | Press a key, e.g. `key:KeyI` (inspect) or `key:Digit2`         |
-| `wait:MS`                                  | Pause the script                                               |
-| `safe`, `partly`, `unsafe`                 | Apply an outcome directly, skipping the scenario               |
-| `breach`, `hint`, `time:SECONDS`, `code`   | Add a breach, use a hint, set the timer, enter the exit code   |
-| `state:NAME`, `progress`, `pause`, `reset` | Jump to a state, open the Tab panel or pause menu, start again |
+| Command                                    | What it does                                                           |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `lockdown`                                 | Start the lockdown at scenario 1                                       |
+| `scenario:N`                               | Jump to scenario N (1 to 6); earlier digits are granted                |
+| `interact`                                 | Open the current scenario (like pressing E on its object)              |
+| `use:OBJECT`                               | Press E on any object by its id in `assets.json`, e.g. `use:itDropBox` |
+| `option:ID`                                | Choose an option by its `id` in `scenarios.json`                       |
+| `hover:SELECTOR`                           | Point at a page element (reveals a red flag in inspect mode)           |
+| `click:SELECTOR`                           | Click a page element, e.g. `click:.debrief .menu-button`               |
+| `key:CODE`                                 | Press a key, e.g. `key:KeyI` (inspect) or `key:Digit2`                 |
+| `wait:MS`                                  | Pause the script                                                       |
+| `safe`, `partly`, `unsafe`                 | Apply an outcome directly, skipping the scenario                       |
+| `breach`, `hint`, `time:SECONDS`, `code`   | Add a breach, use a hint, set the timer, enter the exit code           |
+| `state:NAME`, `progress`, `pause`, `reset` | Jump to a state, open the Tab panel or pause menu, start again         |
 
 ## How a scenario is defined
 
-Scenarios 1 to 3 are played from `src/data/scenarios.json` by one generic
+All six scenarios are played from `src/data/scenarios.json` by one generic
 `ScenarioRunner` (`src/scenarios/`). Each scenario is a decision tree:
 
 - `nodes`: each node can show a view, chat `messages` or `speakerLines` (voice IDs), then offers `options`.
 - An option has either `next` (another node) or `outcome` (`safe`, `partly`, `unsafe`).
+- An option with `target` is chosen in the 3D office by pressing E on that object (carrying the USB drive to the IT drop box).
+- 3D effects (NPC walks, the carried USB drive, the camera cut) live in `src/scenarios/hooks/` and contain no game rules.
 - `redFlags[].anchor` names the part of the overlay that reveals the flag in inspect mode.
 - `consequences`, `debrief` and `clue` hold the text shown after a choice.
 

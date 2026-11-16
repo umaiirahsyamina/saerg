@@ -7,8 +7,8 @@
 /* ---------- Shared frame ---------- */
 .scenario-overlay {
   position: absolute;
-  /* Leave the HUD (top) and the hint button / controls strip (bottom) visible. */
-  inset: 100px 16px 68px;
+  /* Leave the HUD (top), and the subtitles and hint button (bottom), visible. */
+  inset: 100px 16px 104px;
   display: flex;
   justify-content: center;
   align-items: stretch;

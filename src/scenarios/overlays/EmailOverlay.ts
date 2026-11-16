@@ -74,8 +74,9 @@ export class EmailOverlay extends BaseOverlay {
     );
   }
 
-  constructor(parent: HTMLElement, scenario: ScenarioDef) {
-    super(parent, scenario, "device-laptop");
+  /** @param flagsTitle optional heading for the side list (the tutorial uses its own). */
+  constructor(parent: HTMLElement, scenario: ScenarioDef, flagsTitle?: string) {
+    super(parent, scenario, "device-laptop", flagsTitle);
     this.content = scenario.content as EmailContent;
     this.buildMail();
     this.buildPortal();

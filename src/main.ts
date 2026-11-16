@@ -1,11 +1,11 @@
 /**
  * main.ts — entry point. Runs once when the page loads and connects the parts:
  *
- *   world (3D)  ←→  game (rules)  ←→  UI (screens, HUD, panels, pause menu)
+ *   world (3D)  ←→  game (rules)  ←→  UI (screens, HUD, overlays, pause menu)
  *
  * 1. Start the Babylon.js engine (or show a friendly message if WebGL is missing).
  * 2. Show the loading screen and build the 3D world.
- * 3. Create the game logic and the UI.
+ * 3. Create the game logic, the scenario runner and the UI.
  * 4. Wire them together: input → game, game events → UI, game state → world.
  */
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
@@ -17,21 +17,25 @@ import "./styles/hud.css";
 import "./styles/menus.css";
 import "./styles/screens.css";
 import "./styles/scenarios.css";
+import "./styles/finale.css";
+import { createSubtitleVoicePlayer } from "./audio/VoicePlayer";
 import { DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
 import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
 import scenariosJson from "./data/scenarios.json";
 import text from "./data/text.json";
-import { createSubtitleVoicePlayer } from "./audio/VoicePlayer";
 import { GameClock } from "./scenarios/GameClock";
+import { createWorldHooks } from "./scenarios/hooks";
 import { createRunnerUi } from "./scenarios/runnerUi";
 import { ScenarioRunner } from "./scenarios/ScenarioRunner";
-import { createStubFlow } from "./scenarios/stubFlow";
-import type { ScenarioDef } from "./scenarios/types";
+import { createSequences } from "./scenarios/sequences";
+import { createTutorial } from "./scenarios/tutorial";
+import type { ScenarioDef, WorldTarget } from "./scenarios/types";
 import { createCrosshair } from "./ui/crosshair";
 import { createDebugPanel } from "./ui/debugPanel";
 import { el, fill } from "./ui/dom";
+import { showExitKeypad } from "./ui/exitKeypad";
 import { createHud } from "./ui/hud";
 import { showLoadingScreen } from "./ui/loadingScreen";
 import { createPauseMenu } from "./ui/pauseMenu";
@@ -39,9 +43,6 @@ import { createScreenManager } from "./ui/screens";
 import { createSubtitleBar } from "./ui/subtitleBar";
 import { showWebGLError } from "./ui/webglError";
 import { createWorld } from "./world/createWorld";
-
-/** How long the stand-in exit sequence lasts until Milestone 5 builds the real one. */
-const EXIT_SEQUENCE_STUB_MS = 2500;
 
 /** How long the next scenario's object pulses after it becomes the objective. */
 const TARGET_GLOW_MS = 15000;
@@ -52,8 +53,15 @@ const FAST_DEBUG_SCALE = 0.05;
 /** Time between red flags appearing in a debrief. */
 const DEBRIEF_REVEAL_MS = 1200;
 
+/** How long the instruction for an in-office step ("You are carrying...") stays on screen. */
+const INSTRUCTION_SECONDS = 10;
+
 /** Ignore Esc for a moment after the menu opens, so one key press cannot open and close it. */
 const ESCAPE_GUARD_MS = 300;
+
+/** Where the player stands when the tutorial begins: in the aisle, looking towards the desk. */
+const TUTORIAL_START = new Vector3(0, 0, -2.6);
+const TUTORIAL_LOOK_AT = new Vector3(-2.9, 1.1, -1.2);
 
 /** Looks up an element by id and stops with a clear error if index.html is missing it. */
 function getRequiredElement<T extends HTMLElement>(id: string): T {
@@ -85,21 +93,25 @@ async function start(): Promise<void> {
   const world = await createWorld(engine, canvas, (fraction) => loading.setProgress(fraction));
   await world.scene.whenReadyAsync();
   loading.hide();
+  // NPCs appear only when their scene begins.
+  world.npcs.forEach((npc) => npc.setVisible(false));
 
   // ------------------------------------------------------- game logic + UI
   const scenarioDefs = scenariosJson.scenarios as unknown as ScenarioDef[];
   const game = new Game(scenarioDefs);
-  /** Scenario timing runs on this clock, which stops while the game is paused. */
-  const clock = new GameClock();
   const session = new Session();
   const settings = new Settings(window.localStorage);
+  /** Scenario timing runs on this clock, which stops while the game is paused. */
+  const clock = new GameClock();
 
   // The order here is the stacking order on screen: later ones sit on top.
   const hud = createHud(uiRoot);
   const crosshair = createCrosshair(uiRoot);
-  const overlayRoot = el("div", "overlay-root"); // choice panel, debrief, consequence
+  const overlayRoot = el("div", "overlay-root"); // scenario overlays, debrief, keypad
   uiRoot.append(overlayRoot);
   const subtitles = createSubtitleBar(uiRoot, settings);
+  const voice = createSubtitleVoicePlayer(subtitles, clock.wait);
+  const sequences = createSequences({ world, uiRoot, voice, subtitles, wait: clock.wait });
   const screens = createScreenManager(uiRoot, { game, session });
   const pauseMenu = createPauseMenu(uiRoot, settings);
 
@@ -107,10 +119,15 @@ async function start(): Promise<void> {
   let autoPause = true;
   let pauseOpenedAt = 0;
   let wasPointerLocked = false;
-  /** True while a scenario panel (choices, debrief, ...) is open over the 3D view. */
+  /** True while a scenario panel (overlay, debrief, keypad, ...) is open over the 3D view. */
   let overlayOpen = false;
+  /** True during the tutorial's tour of the HUD, when every part of the HUD must be visible. */
+  let hudTour = false;
   /** Set just before WE release the mouse, so that release is not mistaken for Esc. */
   let expectingUnlock = false;
+
+  /** INTRO and EXIT_SEQUENCE are watched, not played: no walking, no pause menu. */
+  const isCinematic = (): boolean => game.state === "INTRO" || game.state === "EXIT_SEQUENCE";
 
   /** Frees the mouse on purpose (a panel or screen needs it), without opening the pause menu. */
   function releasePointer(): void {
@@ -123,12 +140,12 @@ async function start(): Promise<void> {
   /** Makes the 3D world and the HUD match the game state. */
   function syncWorld(): void {
     const inOffice = game.isPlayable && !screens.isOpen;
-    const walking = inOffice && !game.isPaused && !overlayOpen;
+    const walking = inOffice && !isCinematic() && !game.isPaused && !overlayOpen;
     world.player.enabled = walking;
     world.interactables.enabled = walking;
-    hud.setVisible(inOffice);
-    hud.setCompact(overlayOpen);
-    crosshair.setVisible(inOffice && !overlayOpen);
+    hud.setVisible(inOffice && game.state !== "INTRO");
+    hud.setCompact(overlayOpen && !hudTour);
+    crosshair.setVisible(inOffice && !isCinematic() && !overlayOpen);
     crosshair.setPointerLocked(world.player.isPointerLocked || pauseMenu.isOpen);
     if (!walking) {
       releasePointer();
@@ -139,53 +156,98 @@ async function start(): Promise<void> {
   function setOverlayOpen(open: boolean): void {
     overlayOpen = open;
     syncWorld();
-    if (!open && game.isPlayable && !screens.isOpen && !pauseMenu.isOpen) {
+    if (!open && game.isPlayable && !isCinematic() && !screens.isOpen && !pauseMenu.isOpen) {
       // Closing a panel is a click or key press, so the browser lets us take the mouse back.
       world.player.lockPointer();
     }
   }
 
-  // Scenarios 1–3 are played from scenarios.json by the generic runner.
+  // ------------------------------------------------------------- scenarios
+  /** Objects that currently choose a scenario option when the player presses E on them. */
+  const worldTargets = new Map<string, WorldTarget>();
+
+  function setWorldTargets(targets: WorldTarget[], instruction?: string): void {
+    worldTargets.forEach((_target, objectId) => world.interactables.setPrompt(objectId, null));
+    worldTargets.clear();
+    for (const target of targets) {
+      worldTargets.set(target.objectId, target);
+      world.interactables.setPrompt(target.objectId, target.prompt);
+    }
+    world.interactables.setGlowing(targets.map((target) => target.objectId));
+    if (instruction) {
+      hud.showNotice(instruction, INSTRUCTION_SECONDS);
+    }
+  }
+
+  // All six scenarios are played from scenarios.json by the generic runner.
   const runner = new ScenarioRunner({
     game,
     scenarios: scenarioDefs,
     ui: createRunnerUi({
       overlayRoot,
       setOverlayOpen,
+      setWorldTargets,
+      notify: createWorldHooks(world),
       showNotice: (message, seconds) => hud.showNotice(message, seconds),
       debriefRevealMs: () => Math.max(40, DEBRIEF_REVEAL_MS * clock.scale),
     }),
-    voice: createSubtitleVoicePlayer(subtitles, clock.wait),
+    voice,
     wait: clock.wait,
   });
 
-  // TEMPORARY: scenarios 4–6 still use a plain three-way choice until Milestone 5.
-  const stubFlow = createStubFlow({
+  const tutorial = createTutorial({
     game,
+    world,
+    phishing: scenarioDefs[0],
+    uiRoot,
     overlayRoot,
     setOverlayOpen,
-    showNotice: (message) => hud.showNotice(message),
+    setHudTour: (running) => (hudTour = running),
   });
+
+  // The exit keypad, shown after the last scenario (phase EXIT_CODE).
+  let closeKeypad: (() => void) | null = null;
+
+  function hideKeypad(): void {
+    if (closeKeypad) {
+      closeKeypad();
+      closeKeypad = null;
+      setOverlayOpen(false);
+    }
+  }
+
+  function openKeypad(): void {
+    if (closeKeypad || game.state !== "LOCKDOWN" || game.phase !== "EXIT_CODE") {
+      return;
+    }
+    world.interactables.setGlowing([]);
+    closeKeypad = showExitKeypad(overlayRoot, {
+      length: game.scenarios.length,
+      submit: (code) => game.submitExitCode(code),
+      onLeave: hideKeypad,
+    });
+    setOverlayOpen(true);
+  }
 
   /** The player pressed E on the current scenario's object. */
   function startCurrentScenario(): void {
-    world.interactables.setGlow(null);
-    if (runner.canRunCurrent()) {
-      runner.start();
+    if (game.phase === "EXIT_CODE") {
+      openKeypad();
     } else {
-      stubFlow.start();
+      world.interactables.setGlowing([]);
+      runner.start();
     }
   }
 
   /** Closes any scenario overlay or panel. */
   function resetScenarios(): void {
     runner.reset();
-    stubFlow.reset();
+    hideKeypad();
   }
 
   // ------------------------------------------------------------ pause menu
   function openPause(): void {
-    if (pauseMenu.isOpen || !game.isPlayable || screens.isOpen) {
+    if (pauseMenu.isOpen || !game.isPlayable || isCinematic() || screens.isOpen) {
       return;
     }
     game.setPaused(true);
@@ -250,25 +312,40 @@ async function start(): Promise<void> {
       }
       return;
     }
-    if (!game.isPlayable || game.isPaused || screens.isOpen) {
+    if (!game.isPlayable || isCinematic() || game.isPaused || screens.isOpen) {
       return;
     }
     if (event.code === "KeyH") {
       useHint();
     } else if (event.code === "KeyI") {
-      runner.toggleInspect();
+      if (tutorial.isActive) {
+        tutorial.toggleInspect();
+      } else {
+        runner.toggleInspect();
+      }
     } else if (event.code === "Tab") {
       event.preventDefault(); // stop the browser moving focus to the next button
       hud.toggleProgress();
-    } else if (event.code === "Enter" && game.state === "TUTORIAL" && !overlayOpen) {
-      // TEMPORARY: the real tutorial (Milestone 5) starts the lockdown when it ends.
-      game.startLockdown();
+    } else if (event.code === "Enter" && tutorial.isActive) {
+      // Enter skips the tutorial, unless it is being used to press a focused button.
+      if (!(event.target instanceof HTMLButtonElement)) {
+        tutorial.skip();
+      }
     }
   });
 
   // ---------------------------------------------------- world → game → UI
   world.interactables.onTargetChange = (target) => crosshair.setTarget(target);
   world.interactables.onInteract = (id) => {
+    if (tutorial.handleInteract(id)) {
+      return;
+    }
+    // In the middle of a scenario, some objects are the choices (drop box, computer, ...).
+    const target = worldTargets.get(id);
+    if (target) {
+      target.choose();
+      return;
+    }
     // "later" objects show "Not now..." through the wrongOrder event below.
     if (game.checkInteraction(id) === "current") {
       startCurrentScenario();
@@ -280,53 +357,84 @@ async function start(): Promise<void> {
     hud.flashObjective();
   });
   game.events.on("timerWarning", () => hud.showPa(text.pa.threeMinutes));
+
   game.events.on("stateChanged", ({ to }) => {
+    // Tidy up whatever belonged to the state we are leaving.
     if (to !== "LOCKDOWN") {
       resetScenarios(); // e.g. the timer ran out while a panel was open
-      world.interactables.setGlow(null);
+      world.interactables.setGlowing([]);
     }
+    if (to !== "TUTORIAL") {
+      tutorial.stop();
+    }
+    sequences.cancel();
     if (pauseMenu.isOpen && !game.isPlayable) {
       pauseMenu.close();
     }
     screens.show(to);
     syncWorld();
 
-    if (to === "LOCKDOWN") {
-      hud.showPa(text.pa.lockdown);
-      const notice = scenarioDefs[game.scenarioIndex]?.activation?.notice;
-      if (notice) {
-        hud.showNotice(notice, 6); // "New email from IT Helpdesk"
-      }
-    } else if (to === "FAILED") {
-      // Milestone 5 plays a failure sequence here. Until then, go straight to the ending.
-      window.setTimeout(() => game.finishFailure(), 0);
-    } else if (to === "EXIT_SEQUENCE") {
-      // Stand-in for the exit sequence built in Milestone 5.
-      hud.showPa(text.pa.lifted);
-      window.setTimeout(() => {
-        if (game.state === "EXIT_SEQUENCE") {
-          game.finishExitSequence();
+    switch (to) {
+      case "INTRO":
+        // The player will find themselves here when the intro ends.
+        world.player.teleport(TUTORIAL_START, TUTORIAL_LOOK_AT);
+        sequences.playIntro(() => {
+          if (game.state === "INTRO") {
+            game.goTo("TUTORIAL");
+          }
+        });
+        break;
+      case "TUTORIAL":
+        sequences.setLockdownLook(true, 0);
+        tutorial.start();
+        break;
+      case "LOCKDOWN": {
+        sequences.setLockdownLook(true, 0);
+        const notice = scenarioDefs[game.scenarioIndex]?.activation?.notice;
+        if (notice) {
+          hud.showNotice(notice, 6); // "New email from IT Helpdesk"
         }
-      }, EXIT_SEQUENCE_STUB_MS);
+        break;
+      }
+      case "FAILED":
+        // There is no separate failure scene: the ending screen explains what happened.
+        window.setTimeout(() => game.finishFailure(), 0);
+        break;
+      case "EXIT_SEQUENCE":
+        hud.showPa(text.pa.lifted);
+        sequences.playExit(() => {
+          if (game.state === "EXIT_SEQUENCE") {
+            game.finishExitSequence();
+          }
+        });
+        break;
     }
   });
+
   // When a scenario becomes the objective, its object pulses for a while to draw the eye
   // (the laptop "pings", the phone buzzes or rings, the USB drive catches the light).
   let glowTimer = 0;
   game.events.on("phaseChanged", ({ phase }) => {
     window.clearTimeout(glowTimer);
-    if (game.state === "LOCKDOWN" && phase === "EXPLORE") {
-      world.interactables.setGlow(game.currentScenario.locationObjectId);
-      glowTimer = window.setTimeout(() => world.interactables.setGlow(null), TARGET_GLOW_MS);
+    if (game.state !== "LOCKDOWN") {
+      return;
+    }
+    if (phase === "EXPLORE") {
+      world.interactables.setGlowing([game.currentScenario.locationObjectId]);
+      glowTimer = window.setTimeout(() => world.interactables.setGlowing([]), TARGET_GLOW_MS);
+    } else if (phase === "EXIT_CODE") {
+      // The runner is still closing its panels, so open the keypad just after.
+      world.interactables.setGlowing([game.currentScenario.locationObjectId]);
+      window.setTimeout(openKeypad, 0);
     } else {
-      world.interactables.setGlow(null);
+      world.interactables.setGlowing([]);
     }
   });
   game.events.on("ended", (result) => console.info("[SAERG] Game ended:", result));
 
   settings.subscribe((values) => (world.player.sensitivityMultiplier = values.mouseSensitivity));
 
-  // Once per frame: advance the countdown, then redraw the HUD.
+  // Once per frame: advance the countdown and the scenario clock, then redraw the HUD.
   world.scene.onBeforeRenderObservable.add(() => {
     const elapsedMs = engine.getDeltaTime();
     game.tick(elapsedMs / 1000);
@@ -336,12 +444,20 @@ async function start(): Promise<void> {
     hud.render(game.snapshot());
   });
 
+  // ------------------------------------------------------------------ debug
+  // (Set up before the first state change so that fast mode also covers the intro.)
+  const query = new URLSearchParams(window.location.search);
+  if (DEBUG_FLAGS.debug && query.has("fast")) {
+    // ?debug=1&fast=1 speeds up speech, typing and waits inside scenarios.
+    clock.scale = FAST_DEBUG_SCALE;
+    // Also push the clock from a timer, so a slow frame rate cannot hold a test script up.
+    window.setInterval(() => clock.update(20), 20);
+  }
+
   // Loading is finished: BOOT → CONSENT.
   game.goTo("CONSENT");
 
-  // ------------------------------------------------------------------ debug
   if (DEBUG_FLAGS.debug) {
-    const query = new URLSearchParams(window.location.search);
     const debugPanel = createDebugPanel(uiRoot, game, {
       getWorldInfo: () => {
         const position = world.player.camera.position;
@@ -352,6 +468,7 @@ async function start(): Promise<void> {
       },
       beforeAction: resetScenarios,
       startScenario: startCurrentScenario,
+      useObject: (objectId) => world.interactables.onInteract(objectId),
       useHint,
       chooseOption: (optionId) => runner.chooseOption(optionId),
       openPause,
@@ -359,11 +476,13 @@ async function start(): Promise<void> {
       setAutoPause: (enabled) => (autoPause = enabled),
     });
 
-    // ?debug=1&cam=x,z,lookX,lookY,lookZ starts the player somewhere else.
+    // ?debug=1&cam=x,z,lookX,lookY,lookZ puts the player somewhere else.
     const cam = query.get("cam")?.split(",").map(Number);
-    if (cam && cam.length === 5 && cam.every((value) => Number.isFinite(value))) {
-      world.player.teleport(new Vector3(cam[0], 0, cam[1]), new Vector3(cam[2], cam[3], cam[4]));
-    }
+    const moveCamera = (): void => {
+      if (cam && cam.length === 5 && cam.every((value) => Number.isFinite(value))) {
+        world.player.teleport(new Vector3(cam[0], 0, cam[1]), new Vector3(cam[2], cam[3], cam[4]));
+      }
+    };
     // ?debug=1&overview=1 shows the room from above (through the ceiling).
     if (query.has("overview")) {
       const overview = new FreeCamera("overviewCamera", new Vector3(0, 11, -0.01), world.scene);
@@ -373,14 +492,8 @@ async function start(): Promise<void> {
         .filter((mesh) => mesh.name.startsWith("Plane.041"))
         .forEach((mesh) => mesh.setEnabled(false));
     }
-    // ?debug=1&fast=1 speeds up speech, typing and waits inside scenarios.
-    if (query.has("fast")) {
-      clock.scale = FAST_DEBUG_SCALE;
-      // Also push the clock from a timer, so a slow frame rate cannot hold a test script up.
-      window.setInterval(() => clock.update(20), 20);
-    }
     // ?debug=1&do=lockdown,safe,... runs debug commands on load (see debugPanel.ts).
-    void debugPanel.runScript(query.get("do") ?? "");
+    void debugPanel.runScript(query.get("do") ?? "").then(moveCamera);
   }
 
   // Draw the scene every frame.

@@ -9,7 +9,7 @@ const VOICE_IDS = new Set(Object.keys(voiceJson.lines));
 
 /**
  * The outcome the specification gives for every finishing option
- * (CLAUDE.md Sections 8.2 – 8.4). This table is the "answer key" for the tests.
+ * (CLAUDE.md Sections 8.2 – 8.7). This table is the "answer key" for the tests.
  */
 const EXPECTED: Record<string, Record<string, Outcome>> = {
   phishing: {
@@ -34,6 +34,23 @@ const EXPECTED: Record<string, Record<string, Outcome>> = {
     "read-tac": "unsafe",
     "refuse-tac": "partly",
     "call-997": "safe",
+  },
+  baiting: {
+    "put-back": "partly",
+    plug: "unsafe",
+    "report-device": "safe",
+  },
+  tailgating: {
+    hold: "unsafe",
+    walk: "partly",
+    "hold-2": "unsafe",
+    "walk-2": "partly",
+    "call-security": "safe",
+  },
+  shoulderSurfing: {
+    "step-back": "safe",
+    "type-anyway": "unsafe",
+    cover: "partly",
   },
 };
 
@@ -68,9 +85,14 @@ describe("scenarios.json: decision trees", () => {
       });
 
       it("does not always list the safe option last", () => {
-        const nodes = Object.values(scenario.nodes ?? {}).filter((node) =>
-          node.options.some((option) => option.outcome === "safe"),
+        // Only steps with a real choice count: a step with one option has no "position".
+        const nodes = Object.values(scenario.nodes ?? {}).filter(
+          (node) =>
+            node.options.length > 1 && node.options.some((option) => option.outcome === "safe"),
         );
+        if (nodes.length === 0) {
+          return;
+        }
         const safeIsLast = nodes.map(
           (node) => node.options[node.options.length - 1].outcome === "safe",
         );
@@ -89,13 +111,14 @@ describe("scenarios.json: decision trees", () => {
     expect(problems.some((problem) => problem.includes("never be reached"))).toBe(true);
   });
 
-  it("leaves scenarios 4 to 6 without a tree for now (Milestone 5)", () => {
+  it("gives all six scenarios a decision tree", () => {
     const withTrees = SCENARIO_DEFS.filter((scenario) => scenario.nodes).map((s) => s.id);
     expect(withTrees).toEqual(PLAYABLE);
+    expect(PLAYABLE).toHaveLength(6);
   });
 });
 
-describe("ScenarioRunner: every path of scenarios 1 to 3", () => {
+describe("ScenarioRunner: every path of every scenario", () => {
   for (const id of PLAYABLE) {
     const scenario = scenarioDef(id);
     for (const path of listPaths(scenario)) {
@@ -122,18 +145,31 @@ describe("ScenarioRunner: every path of scenarios 1 to 3", () => {
           expect(play.game.timer.timeLeft).toBe(1140);
           expect(play.game.scenarioIndex).toBe(index);
           expect(play.game.phase).toBe("INTERACT");
-          expect(play.overlay().optionIds).toContain(path.finalOption.id);
+          expect(play.offeredIds()).toContain(path.finalOption.id);
         } else {
           // Digit released, XP by the rules, and the next scenario is active.
           expect(play.consequences).toHaveLength(0);
           expect(result.digitAwarded).toBe(scenario.digit);
           expect(result.xpAwarded).toBe(path.outcome === "safe" ? 100 : 50);
           expect(result.badgeAwarded).toBe(path.outcome === "safe" ? scenario.badge : null);
-          expect(play.game.scenarioIndex).toBe(index + 1);
-          expect(play.game.phase).toBe("EXPLORE");
           expect(play.overlayOpen()).toBe(false);
           expect(play.overlay().disposed).toBe(true);
-          expect(play.clues).toHaveLength(1);
+          expect(play.worldTargets()).toEqual([]);
+          expect(play.events.at(-1)).toEqual({
+            type: "finished",
+            scenarioId: id,
+            outcome: path.outcome,
+          });
+          if (id === "shoulderSurfing") {
+            // The last scenario leads to the exit keypad instead of a clue.
+            expect(play.game.scenarioIndex).toBe(index);
+            expect(play.game.phase).toBe("EXIT_CODE");
+            expect(play.clues).toHaveLength(0);
+          } else {
+            expect(play.game.scenarioIndex).toBe(index + 1);
+            expect(play.game.phase).toBe("EXPLORE");
+            expect(play.clues).toHaveLength(1);
+          }
         }
       });
     }
@@ -416,10 +452,167 @@ describe("ScenarioRunner: inspect mode, hints and stepping away", () => {
     expect(play.overlayOpen()).toBe(false);
     expect(play.runner.isOpen).toBe(false);
   });
+});
 
-  it("cannot run a scenario that has no decision tree yet", async () => {
+describe("ScenarioRunner: baiting (carrying the USB drive)", () => {
+  it("picking it up turns the scenario into a walk in the office with three targets", async () => {
     const play = await startScenario("baiting");
-    expect(play.runner.canRunCurrent()).toBe(false);
-    expect(play.runner.isOpen).toBe(false);
+    expect(play.overlayOpen()).toBe(true); // the close-up of the label
+    expect(play.runner.isRoaming).toBe(false);
+    await play.choose("take");
+    expect(play.overlayOpen()).toBe(false);
+    expect(play.overlay().visible).toBe(false);
+    expect(play.runner.isRoaming).toBe(true);
+    expect(play.game.phase).toBe("INTERACT"); // the timer keeps running
+    expect(play.worldTargets().map((target) => target.objectId)).toEqual([
+      "itDropBox",
+      "usbSpot",
+      "laptop",
+    ]);
+    expect(play.instruction()).toMatch(/carrying the USB drive/);
+    expect(play.events.map((event) => event.type)).toEqual(["node", "option", "node"]);
+  });
+
+  it("the drop box asks for confirmation, and declining keeps the drive in hand", async () => {
+    const play = await startScenario("baiting");
+    await play.choose("take");
+    await play.choose("to-dropbox");
+    expect(play.overlayOpen()).toBe(true);
+    expect(play.overlay().views.at(-1)).toBe("dropbox");
+    expect(play.overlay().optionIds).toEqual(["report-device", "dropbox-cancel"]);
+    await play.choose("dropbox-cancel");
+    expect(play.runner.isRoaming).toBe(true);
+    expect(play.worldTargets()).toHaveLength(3);
+  });
+
+  it("reporting at the drop box is safe and reported to IT", async () => {
+    const play = await startScenario("baiting");
+    const reports: unknown[] = [];
+    play.game.events.on("reported", (event) => reports.push(event));
+    await play.choose("take");
+    await play.choose("to-dropbox");
+    await play.choose("report-device");
+    expect(reports).toEqual([{ scenarioId: "baiting", channel: "it" }]);
+    expect(play.debriefs[0].result).toMatchObject({ outcome: "safe", digitAwarded: 9 });
+  });
+
+  it("plugging it in shows the ransomware, then the player is carrying it again", async () => {
+    const play = await startScenario("baiting");
+    await play.choose("take");
+    await play.choose("plug");
+    expect(play.consequences[0].title).toBe("Bonus_2026.xlsx.exe");
+    expect(play.events).toContainEqual({
+      type: "consequence",
+      scenarioId: "baiting",
+      consequenceId: "ransomware",
+    });
+    expect(play.runner.isRoaming).toBe(true);
+    expect(play.overlayOpen()).toBe(false);
+    await play.choose("put-back");
+    expect(play.debriefs[1].result).toMatchObject({ attempt: 2, outcome: "partly", xpAwarded: 25 });
+    expect(play.debriefs[1].tip).toBe("The next person might plug it in. Hand it to IT.");
+  });
+
+  it("starting again while carrying does nothing", async () => {
+    const play = await startScenario("baiting");
+    await play.choose("take");
+    const eventsBefore = play.events.length;
+    play.runner.start();
+    expect(play.events).toHaveLength(eventsBefore);
+    expect(play.runner.isRoaming).toBe(true);
+  });
+
+  it("reset while carrying clears the targets and tells the 3D hooks", async () => {
+    const play = await startScenario("baiting");
+    await play.choose("take");
+    play.runner.reset();
+    expect(play.worldTargets()).toEqual([]);
+    expect(play.runner.isRoaming).toBe(false);
+    expect(play.events.at(-1)).toEqual({ type: "aborted", scenarioId: "baiting" });
+  });
+});
+
+describe("ScenarioRunner: tailgating (the courier)", () => {
+  it("the courier speaks COU_01 and COU_02, then four options appear in the specified order", async () => {
+    const play = await startScenario("tailgating");
+    expect(play.played).toEqual(["COU_01", "COU_02"]);
+    expect(play.overlay().optionIds).toEqual(["ask-pass", "refuse", "hold", "walk"]);
+  });
+
+  it("asking for a pass plays COU_03 and removes that option; hesitating plays COU_04", async () => {
+    const play = await startScenario("tailgating");
+    await play.choose("ask-pass");
+    expect(play.overlay().optionIds).toEqual(["refuse-2", "hold-2", "walk-2"]);
+    // In the tests the 8 seconds pass at once, so the idle line has already played.
+    expect(play.played.slice(2)).toEqual(["COU_03", "COU_04"]);
+  });
+
+  it("refusing plays COU_05 and sends the player to the wall phone", async () => {
+    const play = await startScenario("tailgating");
+    const reports: unknown[] = [];
+    play.game.events.on("reported", (event) => reports.push(event));
+    await play.choose("refuse");
+    expect(play.played.at(-1)).toBe("COU_05");
+    expect(play.runner.isRoaming).toBe(true);
+    expect(play.worldTargets().map((target) => target.objectId)).toEqual(["wallPhone"]);
+    await play.choose("call-security");
+    expect(reports).toEqual([{ scenarioId: "tailgating", channel: "security" }]);
+    expect(play.debriefs[0].result.outcome).toBe("safe");
+    expect(play.clues[0].speaker).toBe("Security radio");
+  });
+
+  it("holding the door plays COU_06 and the CCTV replay", async () => {
+    const play = await startScenario("tailgating");
+    await play.choose("hold");
+    expect(play.played.at(-1)).toBe("COU_06");
+    expect(play.consequences[0].kind).toBe("cctv");
+  });
+
+  it("walking through plays COU_07 and is partly safe with the alert-security tip", async () => {
+    const play = await startScenario("tailgating");
+    await play.choose("walk");
+    expect(play.played.at(-1)).toBe("COU_07");
+    expect(play.debriefs[0].tip).toMatch(/Alert security/);
+  });
+});
+
+describe("ScenarioRunner: shoulder surfing (the finale)", () => {
+  it("Daniel speaks DAN_01, the camera cuts, then DAN_02, and the password field unlocks", async () => {
+    const play = await startScenario("shoulderSurfing");
+    expect(play.played).toEqual(["DAN_01", "DAN_02"]);
+    expect(play.overlay().views).toContain("cut");
+    expect(play.overlay().options.map((option) => option.control)).toEqual(["password-focus"]);
+    const nodes = play.events.filter((event) => event.type === "node").map((e) => e.nodeId);
+    expect(nodes).toEqual(["arrive", "cut", "login"]);
+  });
+
+  it("focusing the password field plays DAN_03 and offers the three options in order", async () => {
+    const play = await startScenario("shoulderSurfing");
+    await play.choose("focus-password");
+    expect(play.played.at(-1)).toBe("DAN_03");
+    expect(play.overlay().optionIds).toEqual(["step-back", "type-anyway", "cover"]);
+  });
+
+  it("each option plays its own reply from Daniel", async () => {
+    for (const [optionId, voiceId] of [
+      ["step-back", "DAN_04"],
+      ["cover", "DAN_05"],
+      ["type-anyway", "DAN_06"],
+    ]) {
+      const play = await startScenario("shoulderSurfing");
+      await play.choose("focus-password");
+      await play.choose(optionId);
+      expect(play.played.at(-1), optionId).toBe(voiceId);
+    }
+  });
+
+  it("after a safe finale the game waits for the exit code", async () => {
+    const play = await startScenario("shoulderSurfing");
+    await play.choose("focus-password");
+    await play.choose("step-back");
+    expect(play.game.phase).toBe("EXIT_CODE");
+    expect(play.game.scoring.allDigitsEarned).toBe(true);
+    expect(play.game.submitExitCode("471936")).toBe(true);
+    expect(play.game.state).toBe("EXIT_SEQUENCE");
   });
 });

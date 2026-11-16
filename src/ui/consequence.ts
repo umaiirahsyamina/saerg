@@ -8,6 +8,8 @@
  *   glitch   the panel jitters like a broken screen        (phishing: account takeover)
  *   balance  a large amount counts down with each step     (smishing: deposits)
  *   flow     boxes linked by arrows light up in turn       (vishing: money moved away)
+ *   ransom   a large status line changes with each step    (baiting: ransomware)
+ *   cctv     time-stamped lines on a grainy "recording"    (tailgating, shoulder surfing)
  */
 import text from "../data/text.json";
 import type { Closer, ConsequenceDef, WaitFn } from "../scenarios/types";
@@ -32,9 +34,10 @@ export function showConsequence(
   heading.id = "consequence-title";
   heading.tabIndex = -1;
 
-  // "balance" shows the latest amount in large figures.
+  // "balance" and "ransom" show the latest value in large figures.
+  const hasFigure = consequence.kind === "balance" || consequence.kind === "ransom";
   const figure = el("p", "consequence-figure");
-  figure.hidden = consequence.kind !== "balance";
+  figure.hidden = !hasFigure;
 
   // Steps are announced to screen readers as they appear.
   const steps = el("ol", "consequence-steps");
@@ -69,12 +72,12 @@ export function showConsequence(
         return;
       }
       const item = el("li");
-      if (step.value && consequence.kind !== "balance") {
+      if (step.value && !hasFigure) {
         item.append(el("strong", "consequence-value", step.value));
       }
       item.append(el("span", "", step.text));
       steps.append(item);
-      if (step.value && consequence.kind === "balance") {
+      if (step.value && hasFigure) {
         figure.textContent = step.value;
       }
     }

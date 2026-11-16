@@ -69,7 +69,81 @@ export class Npc {
   setVisible(visible: boolean): void {
     this.root.setEnabled(visible);
   }
+
+  /** Puts the character somewhere, standing still. `facingDegrees` 0 looks north (+z). */
+  placeAt(x: number, z: number, facingDegrees: number): void {
+    this.stopWalking();
+    this.root.position.set(x, 0, z);
+    this.root.rotation.y = facingDegrees * DEGREES_TO_RADIANS;
+  }
+
+  /** Turns the character to look at a point on the floor. */
+  faceTowards(x: number, z: number): void {
+    const position = this.root.position;
+    this.root.rotation.y = Math.atan2(x - position.x, z - position.z);
+  }
+
+  /** Stops any walk in progress and returns to the idle animation. */
+  stopWalking(): void {
+    this.walkId += 1;
+    this.play("idle");
+  }
+
+  /**
+   * Walks through a list of [x, z] points in straight lines, playing the walk
+   * animation, then stands idle. The animation clips play "in place", so this
+   * method is what actually moves the character across the floor.
+   *
+   * @param speed metres per second (a relaxed walk is about 1.3).
+   * @returns a promise that resolves on arrival, or as soon as the walk is replaced or stopped.
+   */
+  async walkTo(points: [number, number][], speed = 1.3): Promise<void> {
+    const myWalk = ++this.walkId;
+    const scene = this.root.getScene();
+    const position = this.root.position;
+    this.play("walk");
+
+    for (const [targetX, targetZ] of points) {
+      await new Promise<void>((resolve) => {
+        // Move a little every frame until the point is reached.
+        const observer = scene.onBeforeRenderObservable.add(() => {
+          const finish = (): void => {
+            scene.onBeforeRenderObservable.remove(observer);
+            resolve();
+          };
+          if (myWalk !== this.walkId) {
+            finish(); // another walk started, or stopWalking() was called
+            return;
+          }
+          const dx = targetX - position.x;
+          const dz = targetZ - position.z;
+          const distance = Math.hypot(dx, dz);
+          const seconds = Math.min(scene.getEngine().getDeltaTime() / 1000, MAX_STEP_SECONDS);
+          const stride = speed * seconds;
+          if (distance <= stride) {
+            position.x = targetX;
+            position.z = targetZ;
+            finish();
+            return;
+          }
+          this.root.rotation.y = Math.atan2(dx, dz); // face the way we are going
+          position.x += (dx / distance) * stride;
+          position.z += (dz / distance) * stride;
+        });
+      });
+      if (myWalk !== this.walkId) {
+        return;
+      }
+    }
+    this.play("idle");
+  }
+
+  /** Increased by every new walk, so an older walk knows it has been replaced. */
+  private walkId = 0;
 }
+
+/** A long pause between frames (tab in the background) must not make a character jump. */
+const MAX_STEP_SECONDS = 0.1;
 
 /**
  * Copies one animation clip onto a character.

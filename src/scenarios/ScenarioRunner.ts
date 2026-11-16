@@ -2,21 +2,26 @@
  * ScenarioRunner.ts — plays ANY scenario from scenarios.json (CLAUDE.md Section 9).
  *
  * For the current scenario it:
- *   1. opens the scenario's overlay (email client, chat, call screen),
+ *   1. opens the scenario's overlay (email client, chat, call screen, ...),
  *   2. walks the decision tree: plays voice lines, shows options, runs idle timers,
  *   3. records red flags the player finds in inspect mode,
  *   4. applies the outcome through the Game (score, breach, time),
  *   5. plays the consequence (if unsafe), the debrief and the clue, then advances.
  *
- * It contains NO game rules (those are in src/core/) and NO page code (that is
- * in the overlays and src/ui/). It only decides WHAT happens NEXT. Everything it
- * needs from the page comes through the `RunnerUi` interface, which is why the
- * unit tests can play every path of every scenario without a browser.
+ * Some nodes are played in the 3D office instead of an overlay: the player
+ * walks to an object and presses E (carry the USB drive to the IT drop box).
+ * These are called "roam" nodes.
+ *
+ * The runner contains NO game rules (those are in src/core/), NO page code
+ * (overlays and src/ui/) and NO 3D code (src/scenarios/hooks/). It only decides
+ * WHAT happens NEXT. Everything it needs comes through the `RunnerUi` interface,
+ * which is why the unit tests can play every path of every scenario without a browser.
  */
 import type { Game } from "../core/Game";
 import type { OutcomeResult } from "../core/types";
 import {
   BACK,
+  isRoamNode,
   type Closer,
   type NodeDef,
   type OptionDef,
@@ -29,7 +34,6 @@ import {
 
 export interface ScenarioRunnerOptions {
   game: Game;
-  /** All scenarios, including those the runner cannot play (no nodes). */
   scenarios: ScenarioDef[];
   ui: RunnerUi;
   voice: VoicePlayer;
@@ -58,6 +62,8 @@ export class ScenarioRunner {
   private run: Run | null = null;
   /** True while the overlay is on screen. */
   private open = false;
+  /** True while the scenario continues in the 3D office (a roam node). */
+  private roaming = false;
   /** Closes the consequence or debrief panel, if one is showing. */
   private closePanel: Closer | null = null;
   /**
@@ -65,7 +71,7 @@ export class ScenarioRunner {
    * it afterwards and stop if it changed, so an old step can never interfere.
    */
   private step = 0;
-  /** The options on screen right now (empty while lines are still being spoken). */
+  /** The options available right now (empty while lines are still being spoken). */
   private offeredOptions: OptionDef[] = [];
 
   constructor(options: ScenarioRunnerOptions) {
@@ -82,13 +88,19 @@ export class ScenarioRunner {
     return Boolean(scenario?.nodes && scenario.startNode && scenario.overlay);
   }
 
+  /** True while an overlay or panel of the scenario is on screen. */
   get isOpen(): boolean {
     return this.open;
   }
 
+  /** True while the scenario continues in the office (the player is carrying something, etc.). */
+  get isRoaming(): boolean {
+    return this.roaming;
+  }
+
   /** The player pressed E on the current scenario's object. */
   start(): void {
-    if (this.open || this.game.state !== "LOCKDOWN" || !this.canRunCurrent()) {
+    if (this.open || this.roaming || this.game.state !== "LOCKDOWN" || !this.canRunCurrent()) {
       return;
     }
     const scenario = this.scenarios.get(this.game.currentScenario.id) as ScenarioDef;
@@ -117,11 +129,7 @@ export class ScenarioRunner {
       overlay.onInspectToggle = () => this.toggleInspect();
     }
 
-    const run = this.run as Run;
-    this.open = true;
-    run.overlay.show();
-    this.ui.setOverlayOpen(true);
-    void this.enterNode(run.nodeId, { replay: !resuming });
+    void this.enterNode((this.run as Run).nodeId, { replay: !resuming });
   }
 
   /** Close everything at once (the game ended, or the debug panel changed the state). */
@@ -130,10 +138,17 @@ export class ScenarioRunner {
     this.voice.stop();
     this.closePanel?.();
     this.closePanel = null;
+    this.offeredOptions = [];
+    const scenarioId = this.run?.scenario.id;
     this.disposeRun();
+    this.ui.setWorldTargets([]);
+    this.roaming = false;
     if (this.open) {
       this.open = false;
       this.ui.setOverlayOpen(false);
+    }
+    if (scenarioId) {
+      this.ui.notify({ type: "aborted", scenarioId });
     }
   }
 
@@ -152,7 +167,7 @@ export class ScenarioRunner {
 
   /** For the debug panel and tests: the options available right now. */
   currentOptions(): OptionDef[] {
-    return this.open ? this.offeredOptions : [];
+    return this.offeredOptions;
   }
 
   /**
@@ -169,6 +184,19 @@ export class ScenarioRunner {
   }
 
   // ------------------------------------------------------------------ nodes
+
+  /** Puts the overlay on screen (frees the mouse) or takes it off (the player walks). */
+  private setOverlayShown(run: Run, shown: boolean): void {
+    if (shown) {
+      run.overlay.show();
+    } else {
+      run.overlay.hide();
+    }
+    if (this.open !== shown) {
+      this.open = shown;
+      this.ui.setOverlayOpen(shown);
+    }
+  }
 
   /**
    * Shows a node.
@@ -194,6 +222,12 @@ export class ScenarioRunner {
     // The player may only step away from a node that offers real choices,
     // never in the middle of a ringing phone or an automatic step.
     run.overlay.setCanLeave(false);
+    this.ui.setWorldTargets([]);
+
+    const roam = isRoamNode(node);
+    this.roaming = roam;
+    this.setOverlayShown(run, !roam);
+    this.ui.notify({ type: "node", scenarioId: run.scenario.id, nodeId });
 
     if (options.replay) {
       if (node.waitMs) {
@@ -219,17 +253,35 @@ export class ScenarioRunner {
       return;
     }
 
-    run.overlay.setCanLeave(run.scenario.overlay !== "call");
     this.offeredOptions = node.options;
-    run.overlay.setOptions(
-      node.prompt,
-      node.options.map((option) => ({
-        id: option.id,
-        label: option.label,
-        control: option.control,
-        choose: () => void this.choose(nodeId, option),
-      })),
-    );
+    const choose = (option: OptionDef) => () => void this.choose(nodeId, option);
+
+    if (roam) {
+      // The options are objects in the office. The player walks to one and presses E.
+      this.ui.setWorldTargets(
+        node.options
+          .filter((option) => option.target)
+          .map((option) => ({
+            optionId: option.id,
+            objectId: option.target as string,
+            prompt: option.label,
+            choose: choose(option),
+          })),
+        node.prompt,
+      );
+    } else {
+      const canLeave = run.scenario.overlay === "email" || run.scenario.overlay === "chat";
+      run.overlay.setCanLeave(canLeave || run.scenario.overlay === "item");
+      run.overlay.setOptions(
+        node.prompt,
+        node.options.map((option) => ({
+          id: option.id,
+          label: option.label,
+          control: option.control,
+          choose: choose(option),
+        })),
+      );
+    }
     void this.watchIdle(node, myStep);
   }
 
@@ -260,7 +312,9 @@ export class ScenarioRunner {
     this.offeredOptions = [];
     run.overlay.setOptions(undefined, []);
     run.overlay.setCanLeave(false);
+    this.ui.setWorldTargets([]);
     this.game.recordChoice(nodeId, option.id, option.outcome);
+    this.ui.notify({ type: "option", scenarioId: run.scenario.id, nodeId, optionId: option.id });
 
     if (option.say) {
       run.overlay.playerSaid(option.say);
@@ -292,15 +346,26 @@ export class ScenarioRunner {
       return;
     }
 
+    // From here on a panel is on screen, even if the choice was made in the office.
+    this.roaming = false;
+    if (!this.open) {
+      this.open = true;
+      this.ui.setOverlayOpen(true);
+    }
+
     const consequence = option.consequenceId
       ? run.scenario.consequences?.[option.consequenceId]
       : undefined;
-    if (result.breach && consequence) {
+    if (result.breach && consequence && option.consequenceId) {
       run.overlay.hide();
+      this.ui.notify({
+        type: "consequence",
+        scenarioId: run.scenario.id,
+        consequenceId: option.consequenceId,
+      });
       this.closePanel = this.ui.showConsequence(consequence, this.wait, () => {
         this.closePanel = null;
         this.game.finishConsequence();
-        run.overlay.show();
         this.debrief(run, result, option);
       });
     } else {
@@ -320,6 +385,8 @@ export class ScenarioRunner {
       .filter((flag) => flag !== undefined)
       .map((flag) => ({ id: flag.id, text: flag.text, found: found.includes(flag.id) }));
 
+    // The overlay is shown beside the debrief so each red flag can be highlighted on it.
+    run.overlay.show();
     run.overlay.setInspectMode(false);
     run.inspectMode = false;
 
@@ -328,12 +395,12 @@ export class ScenarioRunner {
       (flagId) => run.overlay.markFlag(flagId, "debrief"),
       () => {
         this.closePanel = null;
-        this.afterDebrief(run);
+        this.afterDebrief(run, result);
       },
     );
   }
 
-  private afterDebrief(run: Run): void {
+  private afterDebrief(run: Run, result: OutcomeResult): void {
     this.game.finishDebrief();
     if (this.game.phase === "INTERACT") {
       // Unsafe choice: retry from the last decision point (the node it was made at).
@@ -342,11 +409,14 @@ export class ScenarioRunner {
       return;
     }
 
-    // Finished: close the overlay, show the clue, move to the next scenario.
+    // Finished: close the overlay, show the clue, move to the next scenario
+    // (or, after the last scenario, on to the exit keypad).
+    const scenarioId = run.scenario.id;
     const clue = run.scenario.clue;
     const reported = run.reported;
     this.disposeRun();
     this.open = false;
+    this.roaming = false;
     if (this.game.phase === "CLUE") {
       if (clue) {
         const version = reported && clue.ifReported ? clue.ifReported : clue;
@@ -354,6 +424,7 @@ export class ScenarioRunner {
       }
       this.game.finishClue();
     }
+    this.ui.notify({ type: "finished", scenarioId, outcome: result.outcome });
     this.ui.setOverlayOpen(false);
   }
 
@@ -373,6 +444,7 @@ export class ScenarioRunner {
     }
     this.step += 1;
     this.voice.stop();
+    this.offeredOptions = [];
     this.run.overlay.hide();
     this.open = false;
     this.game.cancelInteraction();

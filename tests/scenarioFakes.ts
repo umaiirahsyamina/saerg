@@ -12,7 +12,9 @@ import type {
   PresentedOption,
   RunnerUi,
   ScenarioDef,
+  ScenarioEvent,
   ScenarioOverlay,
+  WorldTarget,
 } from "../src/scenarios/types";
 import scenariosJson from "../src/data/scenarios.json";
 
@@ -104,6 +106,13 @@ export interface Harness {
   clues: { speaker?: string; text: string }[];
   /** Voice IDs in the order they were played. */
   played: string[];
+  /** Everything the runner announced to the 3D hooks. */
+  events: ScenarioEvent[];
+  /** Objects in the office that currently choose an option, and the instruction shown. */
+  worldTargets: () => WorldTarget[];
+  instruction: () => string | undefined;
+  /** IDs of the options that can be chosen right now (buttons, controls or objects). */
+  offeredIds: () => string[];
   /** Whether a scenario panel is open, as last reported to the UI. */
   overlayOpen: () => boolean;
   /** Clicks an option by id and lets the story move on. */
@@ -123,6 +132,9 @@ export async function startScenario(scenarioId: string): Promise<Harness> {
   const debriefs: DebriefData[] = [];
   const clues: { speaker?: string; text: string }[] = [];
   const played: string[] = [];
+  const events: ScenarioEvent[] = [];
+  let worldTargets: WorldTarget[] = [];
+  let instruction: string | undefined;
   let overlayOpen = false;
 
   const ui: RunnerUi = {
@@ -132,6 +144,11 @@ export async function startScenario(scenarioId: string): Promise<Harness> {
       return overlay;
     },
     setOverlayOpen: (open) => (overlayOpen = open),
+    setWorldTargets: (targets, text) => {
+      worldTargets = targets;
+      instruction = text;
+    },
+    notify: (event) => events.push(event),
     showConsequence: (consequence, _wait, onDone) => {
       consequences.push(consequence);
       setTimeout(onDone, 0);
@@ -172,12 +189,20 @@ export async function startScenario(scenarioId: string): Promise<Harness> {
     debriefs,
     clues,
     played,
+    events,
+    worldTargets: () => worldTargets,
+    instruction: () => instruction,
+    offeredIds: () => runner.currentOptions().map((option) => option.id),
     overlayOpen: () => overlayOpen,
     async choose(optionId: string): Promise<void> {
-      const option = overlay().options.find((entry) => entry.id === optionId);
+      // An option is either a button / control of the overlay, or an object in the office.
+      const option =
+        overlay().options.find((entry) => entry.id === optionId) ??
+        worldTargets.find((entry) => entry.optionId === optionId);
       if (!option) {
+        const offered = runner.currentOptions().map((entry) => entry.id);
         throw new Error(
-          `Option "${optionId}" is not offered now. Offered: ${overlay().optionIds.join(", ") || "none"}`,
+          `Option "${optionId}" is not offered now. Offered: ${offered.join(", ") || "none"}`,
         );
       }
       option.choose();

@@ -2,7 +2,6 @@
  * screens.ts — shows the right full-page screen for the current game state.
  *
  *   CONSENT → consent     TITLE → title        PRE_QUIZ → quiz (Form A)
- *   INTRO → intro (stand-in until Milestone 5)
  *   ENDING → ending       POST_QUIZ → quiz (Form B)
  *   FEEDBACK → feedback   THANKS → thanks
  *
@@ -11,55 +10,19 @@
  * the state changes, so no screen has to "reset" itself.
  */
 import type { GameStateName } from "../core/GameState";
-import text from "../data/text.json";
-import voiceJson from "../data/voice.json";
 import { createConsentScreen } from "./consent";
 import { el } from "./dom";
 import { createEndingScreen } from "./ending";
 import { createFeedbackScreen } from "./feedback";
 import { createPostQuizScreen, createPreQuizScreen } from "./quiz";
-import {
-  buttonRow,
-  menuButton,
-  screenHeading,
-  screenPanel,
-  type ScreenBuilder,
-  type ScreenContext,
-} from "./screenParts";
+import type { ScreenBuilder, ScreenContext } from "./screenParts";
 import { createThanksScreen } from "./thanks";
 import { createTitleScreen } from "./title";
-
-const voiceLines = voiceJson.lines as Record<string, { speaker: string; subtitle: string }>;
-
-/**
- * TEMPORARY stand-in for the INTRO cutscene built in Milestone 5.
- * It shows the same story as text: Aina's three lines, then the lockdown announcement.
- */
-const createIntroStandIn: ScreenBuilder = ({ game }) => {
-  const panel = screenPanel();
-  const line = (speaker: string, words: string): HTMLElement => {
-    const paragraph = el("p", "intro-line");
-    paragraph.append(el("strong", "", speaker), el("span", "", words));
-    return paragraph;
-  };
-  panel.append(
-    screenHeading(text.intro.time1),
-    ...["AIN_01", "AIN_02", "AIN_03"].map((id) =>
-      line(voiceLines[id].speaker, voiceLines[id].subtitle),
-    ),
-    el("h2", "screen-title", text.intro.time2),
-    line(text.pa.speaker, text.pa.lockdown),
-    el("p", "screen-note", text.intro.stubNote),
-    buttonRow(menuButton(text.intro.skip, () => game.goTo("TUTORIAL"))),
-  );
-  return panel;
-};
 
 const BUILDERS: Partial<Record<GameStateName, ScreenBuilder>> = {
   CONSENT: createConsentScreen,
   TITLE: createTitleScreen,
   PRE_QUIZ: createPreQuizScreen,
-  INTRO: createIntroStandIn,
   ENDING: createEndingScreen,
   POST_QUIZ: createPostQuizScreen,
   FEEDBACK: createFeedbackScreen,

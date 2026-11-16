@@ -46,7 +46,7 @@ export interface ObjectDef {
   /** This ID is just another name for an existing object. */
   aliasOf?: string;
   /** Simple geometry made in code. */
-  builtin?: "phone" | "poster";
+  builtin?: "phone" | "poster" | "marker";
   /** Labelled box. */
   placeholder?: PlaceholderDef;
 
@@ -71,6 +71,8 @@ export interface ObjectDef {
   // ---- Behaviour ----
   /** The player cannot walk through it. */
   collide?: boolean;
+  /** It starts invisible and is shown by a scenario (e.g. the spot to put the USB drive back). */
+  hidden?: boolean;
   /** It will be moved during the game, so it must not be "frozen" for performance. */
   movable?: boolean;
   interact?: InteractDef;

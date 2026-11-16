@@ -69,7 +69,6 @@
     ]
   },
   "intro": {
-    "stubNote": "The animated introduction is built in Milestone 5. This page stands in for it.",
     "time1": "4:55 pm",
     "time2": "5:00 pm",
     "skip": "Skip"
@@ -86,7 +85,7 @@
     "xpLabel": "XP",
     "objective": "Objective {n} / {total}",
     "tutorialObjectiveTitle": "Tutorial",
-    "tutorialObjective": "Walk to your desk and look around. Press Enter to start the lockdown",
+    "tutorialObjective": "Follow the steps at the top of the screen",
     "exitCodeObjective": "Type the exit code on your workstation",
     "hintButton": "Hint · {n} left · −{cost} s",
     "hintKey": "H",
@@ -138,21 +137,6 @@
     "defaultTip": "Avoiding the attack protects you. Reporting it protects everyone.",
     "spotted": "You spotted this",
     "missed": "Missed"
-  },
-  "stub": {
-    "note": "Stand-in for the real scenario, which is built in Milestone 4 or 5.",
-    "prompt": "{title}: what do you do?",
-    "safe": "Verify and report (safe)",
-    "partly": "Ignore or avoid it (partly safe)",
-    "unsafe": "Fall for it (unsafe)",
-    "leave": "Step away for now",
-    "consequenceTitle": "Consequence",
-    "consequenceBody": "The attack succeeded. The real consequence sequence for this scenario is built in Milestone 4 or 5.",
-    "clue": "Clue: a new objective has appeared.",
-    "codePrompt": "Exit release: enter the 6-digit code.",
-    "codeCorrect": "Type the digits shown on the HUD",
-    "codeWrong": "Type 000000",
-    "codeRejected": "Wrong code. Try again."
   },
   "pause": {
     "title": "Paused",
@@ -260,5 +244,58 @@
     "flagHidden": "Not found yet",
     "hintTag": "Hint",
     "leave": "Step away"
+  },
+  "keypad": {
+    "title": "Exit release",
+    "usernameLabel": "Username",
+    "username": "intern",
+    "passwordLabel": "Password",
+    "loggingIn": "Logging in…",
+    "loggedIn": "Logged in. Enter the 6-digit exit code.",
+    "codeLabel": "Exit code",
+    "enter": "Enter",
+    "clear": "Clear",
+    "backspace": "Delete",
+    "wrong": "Wrong code. Check the digits on your HUD and try again.",
+    "leave": "Step away"
+  },
+  "tutorial": {
+    "title": "Tutorial",
+    "skip": "Skip tutorial",
+    "walk": "Walk to your desk with W A S D. It is the cubicle with the white monitor.",
+    "sit": "Look at your computer and press E.",
+    "openEmail": "Open the email from HR.",
+    "inspect": "Press I to inspect, then point at the sender's address.",
+    "inspected": "The address ends in nexora.com.my, the real company domain. Check senders and links like this before you trust them.",
+    "finishInspect": "Continue",
+    "flagsTitle": "Checks done: {n} / {total}",
+    "senderFlag": "Sender's real domain: nexora.com.my",
+    "tooltipNext": "Next",
+    "tooltipStart": "Start the lockdown",
+    "tooltips": [
+      {
+        "target": "status",
+        "title": "Lockdown timer and exit code",
+        "body": "You have 20:00. Each attack you handle releases one digit of the 6-digit exit code."
+      },
+      {
+        "target": "breach",
+        "title": "Breach Meter and XP",
+        "body": "Falling for an attack fills one of three slots and costs 60 seconds. The third breach ends the game."
+      },
+      {
+        "target": "objective",
+        "title": "Objective",
+        "body": "This card tells you what to check next. The object to go to pulses amber."
+      },
+      {
+        "target": "hint",
+        "title": "Hints",
+        "body": "Press H for a hint. You have 3. Each one costs 30 seconds and points out one warning sign you have not found."
+      }
+    ]
+  },
+  "exit": {
+    "walking": "The exit door unlocks."
   }
 }

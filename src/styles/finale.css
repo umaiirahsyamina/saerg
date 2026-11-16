@@ -1,0 +1,489 @@
+/* ------------------------------------------------------------------
+   Milestone 5: the found-item card, the face-to-face conversations,
+   the workstation login, the exit keypad, the intro / exit sequences,
+   the tutorial banner and the HUD tour.
+   ------------------------------------------------------------------ */
+
+/* ---------- Scenario 4: found item card ---------- */
+.scenario-main:has(.device-card) {
+  flex-basis: 460px;
+}
+
+.device-card {
+  flex: 0 1 auto;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.item-title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* The drive: a grey metal plug and a yellow body carrying the label. */
+.item-drive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 0;
+}
+
+.item-drive-plug {
+  width: 46px;
+  height: 44px;
+  background: #aeb6bf;
+  border: 2px solid #7d8791;
+  border-right: 0;
+  border-radius: 4px 0 0 4px;
+}
+
+.item-drive-body {
+  min-height: 70px;
+  display: grid;
+  place-items: center;
+  padding: 10px 18px;
+  background: #e9c23a;
+  border: 2px solid #b8941f;
+  border-radius: 0 10px 10px 0;
+}
+
+.item-label {
+  padding: 4px 10px;
+  background: #fffbea;
+  border: 1px solid #b8941f;
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1a2129;
+}
+
+.item-note {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.item-note.is-thought {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.item-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.item-facts div {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.item-facts dt {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.item-facts dd {
+  margin: 0;
+}
+
+/* ---------- Conversation panel (scenarios 5 and 6) ---------- */
+.conversation {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.conversation-notice h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.conversation-observations {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.conversation-observations li {
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.conversation-lines {
+  margin-top: 0;
+}
+
+/* ---------- Scenario 5: low dialogue panel, so the courier stays visible ---------- */
+.scenario-overlay.is-dialogue {
+  align-items: flex-end;
+}
+
+.scenario-overlay.is-dialogue .scenario-side {
+  align-self: flex-end;
+}
+
+.device-dialogue {
+  flex: 0 1 auto;
+  max-height: 300px;
+  gap: 8px;
+  padding: 14px 16px;
+  background: rgb(26 33 41 / 94%);
+}
+
+.dialogue-title {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* ---------- Scenario 6: workstation login ---------- */
+.login-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.login-layout .conversation {
+  padding: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.login-screen {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: var(--bg);
+}
+
+.login-screen h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--accent);
+}
+
+.login-instruction {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.login-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.login-value,
+.login-password {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+/* The password "field" is a button that looks like an input (nothing can be typed). */
+.login-password {
+  width: 100%;
+  font: inherit;
+  cursor: text;
+}
+
+.login-password:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.login-password:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* During the camera cut the overlay steps out of the way. */
+.scenario-overlay.is-cut {
+  visibility: hidden;
+}
+
+/* ---------- Exit keypad ---------- */
+.keypad {
+  width: min(340px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.keypad h2 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  color: var(--accent);
+  outline: none;
+}
+
+.keypad-password {
+  letter-spacing: 0.2em;
+}
+
+.keypad-status {
+  margin: 0;
+  min-height: 2.6em;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.keypad-status.is-error {
+  color: var(--danger);
+}
+
+.keypad-display {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.keypad-display .hud-code-slot {
+  width: 36px;
+  height: 46px;
+  font-size: 1.4rem;
+}
+
+.keypad-display.is-shaking {
+  animation: keypad-shake 0.45s;
+}
+
+@keyframes keypad-shake {
+  20%,
+  60% {
+    transform: translateX(-8px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(8px);
+  }
+}
+
+.keypad-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.keypad-key {
+  min-height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+
+.keypad-key:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.keypad-key:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.keypad-key.is-wide {
+  grid-column: 1 / -1;
+}
+
+/* ---------- More consequence looks ---------- */
+.consequence.is-ransom .consequence-figure {
+  color: var(--danger);
+  font-size: 1.9rem;
+}
+
+/* "cctv": monospaced, time-stamped, with faint scan lines like a recording. */
+.consequence.is-cctv {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(255 255 255 / 3%) 3px,
+    rgb(255 255 255 / 3%) 4px
+  );
+}
+
+.consequence.is-cctv .consequence-steps li {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+/* ---------- Intro and exit sequences ---------- */
+.sequence-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sequence-time {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 20px;
+  background: rgb(15 20 25 / 85%);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+
+.sequence-time:empty {
+  display: none;
+}
+
+.sequence-skip {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: auto;
+  pointer-events: auto;
+}
+
+/* The white screen the exit sequence fades to. */
+.sequence-fade {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  opacity: 0;
+}
+
+/* ---------- Tutorial banner ---------- */
+.tutorial-banner {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-color: var(--accent);
+  z-index: 5; /* above the practice email */
+}
+
+.tutorial-text {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.tutorial-skip {
+  align-self: flex-end;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- HUD tour ---------- */
+.tooltip-card {
+  position: absolute;
+  width: min(340px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-color: var(--accent);
+  z-index: 5;
+}
+
+.tooltip-card h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  outline: none;
+}
+
+.tooltip-card p {
+  margin: 0;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.tooltip-count {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--accent);
+}
+
+/* Each card sits beside the part of the HUD it explains. */
+.tooltip-card[data-target="status"] {
+  top: 96px;
+  left: 16px;
+}
+
+.tooltip-card[data-target="breach"] {
+  top: 96px;
+  right: 16px;
+}
+
+.tooltip-card[data-target="objective"] {
+  top: 176px;
+  left: 16px;
+}
+
+.tooltip-card[data-target="hint"] {
+  right: 16px;
+  bottom: 76px;
+}
+
+/* The part of the HUD being explained. */
+.is-pointed {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keypad-display.is-shaking {
+    animation: none;
+  }
+}

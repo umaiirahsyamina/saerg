@@ -15,11 +15,14 @@
  *   time:SECONDS · code · state:NAME · reset
  * Commands that play a scenario the way a player would:
  *   interact           open the current scenario (like pressing E on its object)
+ *   use:OBJECT         press E on any object by its id in assets.json, e.g. use:itDropBox
+ *   hover:SELECTOR     point the mouse at a page element (reveals a red flag in inspect mode)
  *   option:ID          choose an option by its id from scenarios.json (waits until it is offered)
  *   click:SELECTOR     click a page element, e.g. click:.debrief .menu-button (waits until it can be clicked)
  *   key:CODE           press a key, e.g. key:Digit2 or key:KeyI
  *   wait:MILLISECONDS  pause the script
  *   progress · pause   open the Tab panel / the pause menu
+ *   probe              note which element is under the middle of the screen (body data-probe)
  *
  * Add &fast=1 to make speech, typing and waits inside scenarios 20 times faster.
  *
@@ -39,6 +42,8 @@ export interface DebugPanelOptions {
   startScenario: () => void;
   /** Choose an option of the open scenario by id. Returns false if it is not offered now. */
   chooseOption: (optionId: string) => boolean;
+  /** Press E on an object by its id in assets.json. */
+  useObject: (objectId: string) => void;
   /** Use a hint (the same as pressing H). */
   useHint: () => void;
   /** Open the pause menu (the same as pressing Esc). */
@@ -128,13 +133,42 @@ export function createDebugPanel(
     // Most commands change the game directly, so close any open scenario panel first.
     // The commands in this list are the ones that work WITH an open panel.
     if (
-      !["interact", "option", "key", "click", "wait", "hint", "progress", "pause"].includes(name)
+      ![
+        "interact",
+        "probe",
+        "use",
+        "hover",
+        "option",
+        "key",
+        "click",
+        "wait",
+        "hint",
+        "progress",
+        "pause",
+      ].includes(name)
     ) {
       options.beforeAction();
     }
     switch (name) {
       case "interact":
         return options.startScenario();
+      case "probe": {
+        // Records which element a click in the middle of the screen would land on.
+        // In the 3D states it must be the game canvas, or the mouse cannot be captured.
+        const hit = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+        document.body.dataset.probe = hit
+          ? `${hit.tagName.toLowerCase()}#${hit.id}.${hit.className}`
+          : "nothing";
+        return;
+      }
+      case "use":
+        return options.useObject(argument);
+      case "hover":
+        return retry(() => {
+          const element = document.querySelector<HTMLElement>(argument);
+          element?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+          return Boolean(element);
+        }, `element "${argument}"`);
       case "option":
         return retry(() => options.chooseOption(argument), `option "${argument}"`);
       case "click":

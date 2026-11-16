@@ -65,6 +65,8 @@ export abstract class BaseOverlay implements ScenarioOverlay {
     parent: HTMLElement,
     protected readonly scenario: ScenarioDef,
     deviceClass: string,
+    /** Heading of the side list, e.g. "Red flags found: {n} / {total}". */
+    private readonly flagsTitleTemplate: string = text.scenario.flagsTitle,
   ) {
     this.root.hidden = true;
     this.device.classList.add(deviceClass);
@@ -284,7 +286,9 @@ export abstract class BaseOverlay implements ScenarioOverlay {
 
   setCanLeave(canLeave: boolean): void {
     this.leaveButton.disabled = !canLeave;
-    this.leaveButton.hidden = this.scenario.overlay === "call";
+    // Overlays the player can never step away from do not show the button at all.
+    const neverLeaves = ["call", "dialogue", "login"].includes(this.scenario.overlay ?? "");
+    this.leaveButton.hidden = neverLeaves;
   }
 
   // ------------------------------------------------------------------ private
@@ -295,7 +299,7 @@ export abstract class BaseOverlay implements ScenarioOverlay {
 
   private updateFlagsTitle(): void {
     const found = [...this.marks.values()].filter((set) => set.has("found")).length;
-    this.flagsTitle.textContent = fill(text.scenario.flagsTitle, {
+    this.flagsTitle.textContent = fill(this.flagsTitleTemplate, {
       n: found,
       total: this.scenario.redFlags.length,
     });

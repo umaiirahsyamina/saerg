@@ -5,6 +5,7 @@
  *  - phone: a simple low-poly smartphone (the phone's screen is an HTML overlay later,
  *    so the 3D object only needs to look like a phone lying on the desk)
  *  - poster: a flat picture in a thin frame for the 997 awareness poster
+ *  - marker: a flat amber disc on the floor that marks a spot (where the USB drive was found)
  *
  * Every function returns one parent node, already sitting with its base (or its
  * centre, for the poster) on the origin, so the office builder can place it.
@@ -14,6 +15,7 @@ import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTextur
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { CreateBox } from "@babylonjs/core/Meshes/Builders/boxBuilder";
+import { CreateCylinder } from "@babylonjs/core/Meshes/Builders/cylinderBuilder";
 import { CreatePlane } from "@babylonjs/core/Meshes/Builders/planeBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Scene } from "@babylonjs/core/scene";
@@ -147,5 +149,16 @@ export function createPoster(
   picture.material = material;
   picture.parent = parent;
 
+  return parent;
+}
+
+/** A thin amber disc lying on the floor, centred on the origin. */
+export function createMarker(id: string, scene: Scene): TransformNode {
+  const parent = new TransformNode(id, scene);
+  const disc = CreateCylinder(`${id}_disc`, { diameter: 0.28, height: 0.006 }, scene);
+  const material = matteMaterial(`${id}_mat`, "#F2A93B", scene);
+  material.emissiveColor = Color3.FromHexString("#7A5520"); // visible in red lockdown light
+  disc.material = material;
+  disc.parent = parent;
   return parent;
 }

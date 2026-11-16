@@ -23,7 +23,7 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { ModelLibrary } from "./AssetLoader";
 import { assetUrl } from "./AssetLoader";
 import type { AssetsFile, ObjectDef, Region, Vec3Tuple } from "./assetTypes";
-import { createPhone, createPlaceholderBox, createPoster } from "./builtins";
+import { createMarker, createPhone, createPlaceholderBox, createPoster } from "./builtins";
 
 /** An object after it has been placed in the scene. */
 export interface PlacedObject {
@@ -151,6 +151,8 @@ function placeBuiltin(def: ObjectDef, assets: AssetsFile, scene: Scene): PlacedO
   let holder: TransformNode;
   if (def.builtin === "phone") {
     holder = createPhone(def.id, scene);
+  } else if (def.builtin === "marker") {
+    holder = createMarker(def.id, scene);
   } else if (def.builtin === "poster") {
     const file = def.texture ? assets.textures[def.texture] : undefined;
     const url = file ? assetUrl(assets.paths.textures, file) : undefined;
@@ -216,6 +218,9 @@ export function buildOffice(
       object = placeBuiltin({ ...def, builtin: undefined }, assets, scene);
     }
 
+    if (def.hidden) {
+      object.root.setEnabled(false); // shown later by a scenario hook
+    }
     placed.set(def.id, object);
   }
 

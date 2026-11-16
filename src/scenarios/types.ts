@@ -24,6 +24,12 @@ export interface OptionDef {
    * (e.g. the email's "Report Phishing" toolbar button) instead of a choice button.
    */
   control?: string;
+  /**
+   * If set, the option is chosen in the 3D office by pressing E on this object
+   * (a logical ID from assets.json), e.g. carrying the USB drive to "itDropBox".
+   * The label becomes the object's prompt.
+   */
+  target?: string;
   /** Text the player "sends" when choosing this (a chat reply). */
   say?: string;
   /** A voice line played right after choosing, before moving on. */
@@ -58,7 +64,7 @@ export interface NodeDef {
   speakerLines?: string[];
   /** Chat messages that arrive when the node is entered. */
   messages?: ChatMessageDef[];
-  /** Question shown above the choice buttons. */
+  /** Question shown above the choice buttons, or the instruction while walking around. */
   prompt?: string;
   options: OptionDef[];
   /** Wait this long before anything happens (the phone ringing again after 10 s). */
@@ -69,10 +75,15 @@ export interface NodeDef {
   idle?: { afterMs: number; voice: string };
 }
 
+/** True for a node whose options are chosen by walking to objects in the office. */
+export function isRoamNode(node: NodeDef): boolean {
+  return node.options.some((option) => option.target);
+}
+
 /** A consequence sequence shown after an unsafe choice. */
 export interface ConsequenceDef {
   /** Chooses the visual style. */
-  kind: "glitch" | "balance" | "flow";
+  kind: "glitch" | "balance" | "flow" | "ransom" | "cctv";
   title: string;
   /** Lines revealed one by one. `value` is a short label or amount shown beside the line. */
   steps: { text: string; value?: string }[];
@@ -96,11 +107,14 @@ export interface ScenarioRedFlag extends RedFlag {
   anchor?: string | string[];
 }
 
-/** A full scenario entry. Scenarios without `nodes` use the Milestone 3 stand-in. */
+/** The overlays that exist. */
+export type OverlayKind = "email" | "chat" | "call" | "item" | "dialogue" | "login";
+
+/** A full scenario entry. */
 export interface ScenarioDef extends ScenarioInfo {
   redFlags: ScenarioRedFlag[];
   /** Which overlay shows this scenario. */
-  overlay?: "email" | "chat" | "call";
+  overlay?: OverlayKind;
   startNode?: string;
   nodes?: Record<string, NodeDef>;
   consequences?: Record<string, ConsequenceDef>;
@@ -128,6 +142,16 @@ export interface PresentedOption {
   id: string;
   label: string;
   control?: string;
+  choose: () => void;
+}
+
+/** An option that is chosen by pressing E on an object in the office. */
+export interface WorldTarget {
+  optionId: string;
+  /** Logical ID of the object (assets.json). */
+  objectId: string;
+  /** Prompt shown on the object, e.g. "Plug the USB drive into your computer". */
+  prompt: string;
   choose: () => void;
 }
 
@@ -178,14 +202,30 @@ export interface DebriefData {
   flags: DebriefFlag[];
 }
 
+/**
+ * Things that happen while a scenario plays. The 3D "hooks" (src/scenarios/hooks/)
+ * listen to these to move NPCs, carry the USB drive, cut the camera, and so on.
+ * The runner itself knows nothing about the 3D world.
+ */
+export type ScenarioEvent =
+  | { type: "node"; scenarioId: string; nodeId: string }
+  | { type: "option"; scenarioId: string; nodeId: string; optionId: string }
+  | { type: "consequence"; scenarioId: string; consequenceId: string }
+  /** The scenario ended with a digit (safe or partly safe). */
+  | { type: "finished"; scenarioId: string; outcome: Outcome }
+  /** The scenario was abandoned (game over, or a debug jump). */
+  | { type: "aborted"; scenarioId: string };
+
 /** A function that closes whatever it opened. */
 export type Closer = () => void;
 
-/** The parts of the page the runner uses. */
+/** The parts of the page (and the 3D world) the runner uses. */
 export interface RunnerUi {
   createOverlay(scenario: ScenarioDef): ScenarioOverlay;
   /** Tell the rest of the UI that a scenario panel is open (frees the mouse, stops walking). */
   setOverlayOpen(open: boolean): void;
+  /** The objects that choose an option when the player presses E on them. Empty = none. */
+  setWorldTargets(targets: WorldTarget[], instruction?: string): void;
   showConsequence(consequence: ConsequenceDef, wait: WaitFn, onDone: () => void): Closer;
   showDebrief(
     data: DebriefData,
@@ -194,9 +234,11 @@ export interface RunnerUi {
     onContinue: () => void,
   ): Closer;
   showClue(speaker: string | undefined, text: string): void;
+  /** Something happened that the 3D hooks may want to react to. */
+  notify(event: ScenarioEvent): void;
 }
 
-/** Plays voice lines (Milestone 4: subtitles only; Milestone 6 adds the audio). */
+/** Plays voice lines (subtitles now; Milestone 6 adds the audio). */
 export interface VoicePlayer {
   /** Resolves when the line has finished. */
   play(voiceId: string): Promise<void>;

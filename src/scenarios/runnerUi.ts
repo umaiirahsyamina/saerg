@@ -10,13 +10,20 @@ import { showConsequence } from "../ui/consequence";
 import { rewardLines, showDebrief } from "../ui/debrief";
 import { CallOverlay } from "./overlays/CallOverlay";
 import { ChatOverlay } from "./overlays/ChatOverlay";
+import { DialogueOverlay } from "./overlays/DialogueOverlay";
 import { EmailOverlay } from "./overlays/EmailOverlay";
-import type { RunnerUi, ScenarioDef, ScenarioOverlay } from "./types";
+import { ItemOverlay } from "./overlays/ItemOverlay";
+import { LoginOverlay } from "./overlays/LoginOverlay";
+import type { RunnerUi, ScenarioDef, ScenarioEvent, ScenarioOverlay, WorldTarget } from "./types";
 
 export interface RunnerUiOptions {
   /** Element the overlays and panels are added to. */
   overlayRoot: HTMLElement;
   setOverlayOpen: (open: boolean) => void;
+  /** Objects in the office that choose an option when the player presses E on them. */
+  setWorldTargets: (targets: WorldTarget[], instruction?: string) => void;
+  /** Passes scenario events on to the 3D hooks. */
+  notify: (event: ScenarioEvent) => void;
   /** Show a message at the top of the screen for a number of seconds. */
   showNotice: (message: string, seconds?: number) => void;
   /** Time between red flags appearing in the debrief (shortened in fast debug mode). */
@@ -34,6 +41,12 @@ function createOverlay(parent: HTMLElement, scenario: ScenarioDef): ScenarioOver
       return new ChatOverlay(parent, scenario);
     case "call":
       return new CallOverlay(parent, scenario);
+    case "item":
+      return new ItemOverlay(parent, scenario);
+    case "dialogue":
+      return new DialogueOverlay(parent, scenario);
+    case "login":
+      return new LoginOverlay(parent, scenario);
     default:
       throw new Error(`Scenario "${scenario.id}" has no overlay`);
   }
@@ -44,6 +57,8 @@ export function createRunnerUi(options: RunnerUiOptions): RunnerUi {
   return {
     createOverlay: (scenario) => createOverlay(overlayRoot, scenario),
     setOverlayOpen: options.setOverlayOpen,
+    setWorldTargets: options.setWorldTargets,
+    notify: options.notify,
 
     showConsequence: (consequence, wait, onDone) =>
       showConsequence(overlayRoot, consequence, wait, onDone),

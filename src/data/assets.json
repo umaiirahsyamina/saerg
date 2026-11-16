@@ -7,12 +7,10 @@
     "nodes = keep only parts whose node name matches this pattern. partOf = this ID is a piece of another object.",
     "Any object whose file is missing is replaced by a labelled coloured box."
   ],
-
   "paths": {
     "models": "assets/models/",
     "textures": "assets/textures/"
   },
-
   "models": {
     "officeShell": "office_floor.glb",
     "officeKit": "player_desk.glb",
@@ -31,17 +29,15 @@
     "animWalkM": "animations/walk_m.glb",
     "animTalkM": "animations/talk_m.glb"
   },
-
   "textures": {
     "poster997": "997 poster_page-0001.jpg"
   },
-
   "objects": [
     {
       "id": "office",
       "description": "Office shell: floor, ceiling, four walls and two double doors",
       "model": "officeShell",
-      "anchor": [-11.39, 0, -1.0],
+      "anchor": [-11.39, 0, -1],
       "position": [0, 0, 0],
       "collide": true
     },
@@ -50,21 +46,29 @@
       "description": "Double door on the south wall (part of the office shell)",
       "partOf": "office",
       "nodes": "^Plane\\.043",
-      "interact": { "prompt": "Exit door" }
+      "interact": {
+        "prompt": "Exit door"
+      }
     },
     {
       "id": "secureDoor",
       "description": "Double door on the north wall, used as the server-room door (part of the office shell)",
       "partOf": "office",
       "nodes": "^Plane\\.055",
-      "interact": { "prompt": "Server room door" }
+      "interact": {
+        "prompt": "Server room door"
+      }
     },
-
     {
       "id": "playerDesk",
       "description": "Two-person cubicle from the office kit. The player's workstation is the north half",
       "model": "officeKit",
-      "region": { "minX": -6.5, "maxX": -3.3, "minZ": 3.05, "maxZ": 5.9 },
+      "region": {
+        "minX": -6.5,
+        "maxX": -3.3,
+        "minZ": 3.05,
+        "maxZ": 5.9
+      },
       "anchor": [-4.93, 0, 3.11],
       "position": [-3.98, 0, -1.9],
       "rotation": [0, 90, 0],
@@ -75,7 +79,9 @@
       "description": "The player's computer (the kit has a desktop PC, not a laptop)",
       "partOf": "playerDesk",
       "nodes": "^(Monitor_002\\.001|PC_004\\.00[12])_",
-      "interact": { "prompt": "Use computer" }
+      "interact": {
+        "prompt": "Use computer"
+      }
     },
     {
       "id": "monitor",
@@ -95,14 +101,21 @@
       "position": [-3.33, 0.735, -1.33],
       "rotation": [0, 70, 0],
       "movable": true,
-      "interact": { "prompt": "Check phone", "minHitSize": 0.22 }
+      "interact": {
+        "prompt": "Check phone",
+        "minHitSize": 0.22
+      }
     },
-
     {
       "id": "deskWestNorth",
       "description": "Decoration: second cubicle pair on the west wall",
       "model": "officeKit",
-      "region": { "minX": -6.5, "maxX": -3.3, "minZ": 3.05, "maxZ": 5.9 },
+      "region": {
+        "minX": -6.5,
+        "maxX": -3.3,
+        "minZ": 3.05,
+        "maxZ": 5.9
+      },
       "anchor": [-4.93, 0, 3.11],
       "position": [-3.98, 0, 1.9],
       "rotation": [0, 90, 0],
@@ -112,7 +125,12 @@
       "id": "deskEast",
       "description": "Decoration: cubicle pair on the east wall",
       "model": "officeKit",
-      "region": { "minX": -6.5, "maxX": -3.3, "minZ": 3.05, "maxZ": 5.9 },
+      "region": {
+        "minX": -6.5,
+        "maxX": -3.3,
+        "minZ": 3.05,
+        "maxZ": 5.9
+      },
       "anchor": [-4.93, 0, 3.11],
       "position": [3.98, 0, -1.9],
       "rotation": [0, -90, 0],
@@ -122,7 +140,12 @@
       "id": "waterCooler",
       "description": "Decoration: water cooler from the office kit",
       "model": "officeKit",
-      "region": { "minX": -0.05, "maxX": 0.4, "minZ": -0.95, "maxZ": -0.5 },
+      "region": {
+        "minX": -0.05,
+        "maxX": 0.4,
+        "minZ": -0.95,
+        "maxZ": -0.5
+      },
       "position": [3.7, 0, 3.7],
       "rotation": [0, 180, 0],
       "collide": true
@@ -131,7 +154,12 @@
       "id": "filingCabinet",
       "description": "Decoration: filing cabinet from the office kit",
       "model": "officeKit",
-      "region": { "minX": -0.1, "maxX": 0.45, "minZ": -0.4, "maxZ": 0.05 },
+      "region": {
+        "minX": -0.1,
+        "maxX": 0.45,
+        "minZ": -0.4,
+        "maxZ": 0.05
+      },
       "position": [3.1, 0, 3.75],
       "rotation": [0, 90, 0],
       "collide": true
@@ -140,10 +168,14 @@
       "id": "plant",
       "description": "Decoration: pot plant from the office kit",
       "model": "officeKit",
-      "region": { "minX": -2.2, "maxX": -1.75, "minZ": 1.6, "maxZ": 2.1 },
+      "region": {
+        "minX": -2.2,
+        "maxX": -1.75,
+        "minZ": 1.6,
+        "maxZ": 2.1
+      },
       "position": [-1.5, 0, -3.65]
     },
-
     {
       "id": "printer",
       "description": "Shared printer against the east wall",
@@ -152,7 +184,9 @@
       "position": [3.62, 0, 1.5],
       "rotation": [0, -90, 0],
       "collide": true,
-      "interact": { "prompt": "Printer" }
+      "interact": {
+        "prompt": "Printer"
+      }
     },
     {
       "id": "usbDrive",
@@ -162,9 +196,23 @@
       "position": [2.75, 0.035, 2.2],
       "rotation": [0, 35, 0],
       "movable": true,
-      "interact": { "prompt": "Pick up USB drive", "minHitSize": 0.3 }
+      "interact": {
+        "prompt": "Pick up USB drive",
+        "minHitSize": 0.3
+      }
     },
-
+    {
+      "id": "usbSpot",
+      "description": "The spot on the floor where the USB drive was found. Hidden until the player is carrying the drive",
+      "builtin": "marker",
+      "position": [2.75, 0.032, 2.2],
+      "movable": true,
+      "hidden": true,
+      "interact": {
+        "prompt": "Put the USB drive back",
+        "minHitSize": 0.4
+      }
+    },
     {
       "id": "badgeReader",
       "description": "Keypad from security_keypad.glb, used as the badge reader beside the server-room door",
@@ -173,7 +221,10 @@
       "anchor": "center",
       "position": [1.25, 1.3, 3.985],
       "rotation": [0, 180, 0],
-      "interact": { "prompt": "Tap badge", "minHitSize": 0.25 }
+      "interact": {
+        "prompt": "Tap badge",
+        "minHitSize": 0.25
+      }
     },
     {
       "id": "wallPhone",
@@ -183,26 +234,37 @@
       "fitSize": 0.55,
       "position": [1.85, 1.3, 3.93],
       "rotation": [0, 90, 0],
-      "interact": { "prompt": "Call security", "minHitSize": 0.25 }
+      "interact": {
+        "prompt": "Call security",
+        "minHitSize": 0.25
+      }
     },
     {
       "id": "itDropBox",
       "description": "No model supplied: labelled placeholder box beside the server-room door",
-      "placeholder": { "size": [0.5, 0.9, 0.4], "color": "#2F6F8F", "label": "IT DROP BOX" },
+      "placeholder": {
+        "size": [0.5, 0.9, 0.4],
+        "color": "#2F6F8F",
+        "label": "IT DROP BOX"
+      },
       "position": [-1.5, 0, 3.72],
       "collide": true,
-      "interact": { "prompt": "IT drop box" }
+      "interact": {
+        "prompt": "IT drop box"
+      }
     },
-
     {
       "id": "exitKeypad",
       "description": "Keypad from security_keypad.glb beside the exit door",
       "model": "keypad",
       "nodes": "^(Security_Keypad|Button_|LED_)",
       "anchor": "center",
-      "position": [1.25, 1.3, -4.0],
+      "position": [1.25, 1.3, -4],
       "rotation": [0, 0, 0],
-      "interact": { "prompt": "Enter exit code", "minHitSize": 0.25 }
+      "interact": {
+        "prompt": "Enter exit code",
+        "minHitSize": 0.25
+      }
     },
     {
       "id": "lockdownLight",
@@ -212,7 +274,6 @@
       "position": [0, 3.19, -3.3],
       "rotation": [180, 0, 0]
     },
-
     {
       "id": "posterFrame",
       "description": "997 awareness poster on the north wall (decoration, not interactive)",
@@ -223,35 +284,55 @@
       "rotation": [0, 0, 0]
     }
   ],
-
   "npcs": [
     {
       "id": "npcAina",
       "description": "Aina, the player's manager (Ready Player Me avatar)",
       "model": "aina",
-      "animations": { "idle": "animIdleF", "walk": "animWalkF", "talk": "animTalkF" },
-      "position": [-0.6, 0, -0.2],
-      "rotationY": 110
+      "animations": {
+        "idle": "animIdleF",
+        "walk": "animWalkF",
+        "talk": "animTalkF"
+      },
+      "position": [-1.9, 0, 0],
+      "rotationY": 215
     },
     {
       "id": "npcDaniel",
       "description": "Daniel from 'Finance' (Ready Player Me avatar)",
       "model": "daniel",
-      "animations": { "idle": "animIdleM", "walk": "animWalkM", "talk": "animTalkM" },
-      "position": [0.8, 0, -0.5],
-      "rotationY": -60
+      "animations": {
+        "idle": "animIdleM",
+        "walk": "animWalkM",
+        "talk": "animTalkM"
+      },
+      "position": [0.6, 0, 1.2],
+      "rotationY": 200
     },
     {
       "id": "npcCourier",
       "description": "Courier: Daniel's rigged avatar with a recoloured uniform, carrying a parcel. Replace 'model' with a dedicated courier avatar when one is available",
       "model": "daniel",
-      "animations": { "idle": "animIdleM", "walk": "animWalkM", "talk": "animTalkM" },
-      "position": [0.2, 0, 2.6],
+      "animations": {
+        "idle": "animIdleM",
+        "walk": "animWalkM",
+        "talk": "animTalkM"
+      },
+      "position": [0.3, 0, -0.8],
       "rotationY": 0,
       "tint": [
-        { "material": "Outfit_Top", "color": "#C9742B" },
-        { "material": "Outfit_Bottom", "color": "#4A3B2E" },
-        { "material": "Hair", "color": "#2B2B2B" }
+        {
+          "material": "Outfit_Top",
+          "color": "#C9742B"
+        },
+        {
+          "material": "Outfit_Bottom",
+          "color": "#4A3B2E"
+        },
+        {
+          "material": "Hair",
+          "color": "#2B2B2B"
+        }
       ],
       "hideMaterials": ["Glasses"],
       "carry": {

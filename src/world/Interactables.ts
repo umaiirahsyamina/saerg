@@ -10,8 +10,11 @@
  * Small objects (USB drive, phone, keypads) get an invisible, slightly larger
  * "hit box" so the player does not need pixel-perfect aim.
  *
+ * Objects can also be made to GLOW (pulse amber) to draw the eye: the next
+ * objective, or the places a carried item can be taken to.
+ *
  * This file only finds and reports interactions. What an interaction DOES is
- * decided by whoever listens to `onInteract` (the scenario code in later milestones).
+ * decided by whoever listens to `onInteract`.
  */
 import type { Camera } from "@babylonjs/core/Cameras/camera";
 import { Color3 } from "@babylonjs/core/Maths/math.color";
@@ -43,7 +46,8 @@ export interface InteractTarget {
 
 interface Interactable {
   object: PlacedObject;
-  prompt: string;
+  /** The prompt from assets.json. */
+  defaultPrompt: string;
   /** The mesh the ray actually hits (the invisible hit box). */
   hitBox: AbstractMesh;
 }
@@ -57,9 +61,12 @@ export class Interactables {
   enabled = true;
 
   private readonly byHitBox = new Map<AbstractMesh, Interactable>();
+  private readonly byId = new Map<string, Interactable>();
   private current: Interactable | null = null;
-  /** An object that pulses to draw attention (the next scenario's target). */
-  private glowing: Interactable | null = null;
+  /** Objects that pulse to draw attention. */
+  private glowing = new Set<Interactable>();
+  /** Temporary prompts, e.g. "Plug the USB drive into your computer" on the computer. */
+  private readonly promptOverrides = new Map<string, string>();
 
   constructor(
     private readonly scene: Scene,
@@ -76,19 +83,47 @@ export class Interactables {
   }
 
   /**
-   * Makes an object pulse amber to draw the player's eye (a buzzing phone, a
-   * new email, a USB drive on the floor). Pass null to stop.
+   * Makes objects pulse amber to draw the player's eye (a buzzing phone, a new
+   * email, the places a carried item can go). Pass an empty list to stop.
    */
-  setGlow(objectId: string | null): void {
-    const next = [...this.byHitBox.values()].find((entry) => entry.object.id === objectId) ?? null;
-    if (this.glowing && this.glowing !== next && this.glowing !== this.current) {
-      this.setHighlight(this.glowing, false);
+  setGlowing(objectIds: string[]): void {
+    const next = new Set<Interactable>();
+    for (const id of objectIds) {
+      const interactable = this.byId.get(id);
+      if (interactable) {
+        next.add(interactable);
+      }
+    }
+    for (const previous of this.glowing) {
+      if (!next.has(previous) && previous !== this.current) {
+        this.setHighlight(previous, false);
+      }
     }
     this.glowing = next;
   }
 
+  /** Replaces an object's prompt for a while. Pass null to restore the normal one. */
+  setPrompt(objectId: string, prompt: string | null): void {
+    if (prompt === null) {
+      this.promptOverrides.delete(objectId);
+    } else {
+      this.promptOverrides.set(objectId, prompt);
+    }
+  }
+
+  /** Lets an object be looked at and used, or not (e.g. an item while it is being carried). */
+  setInteractive(objectId: string, interactive: boolean): void {
+    const interactable = this.byId.get(objectId);
+    if (interactable) {
+      interactable.hitBox.isPickable = interactive;
+    }
+  }
+
   /** Creates the invisible hit box around an object and remembers it. */
   private register(object: PlacedObject): void {
+    // A hidden object has no size until it is shown, so measure it while enabled.
+    const wasEnabled = object.root.isEnabled();
+    object.root.setEnabled(true);
     const { min, max } = boundsOf(object.meshes);
     const minSize = object.def.interact?.minHitSize ?? 0;
     const size = max.subtract(min);
@@ -104,14 +139,17 @@ export class Interactables {
     );
     hitBox.position = min.add(max).scale(0.5);
     hitBox.isVisible = false;
-    // Keep the hit box attached to the object so it follows if the object is moved later.
+    // Keep the hit box attached to the object so it follows (and hides with) the object.
     hitBox.setParent(object.root);
+    object.root.setEnabled(wasEnabled);
 
-    this.byHitBox.set(hitBox, {
+    const interactable: Interactable = {
       object,
-      prompt: object.def.interact?.prompt ?? object.id,
+      defaultPrompt: object.def.interact?.prompt ?? object.id,
       hitBox,
-    });
+    };
+    this.byHitBox.set(hitBox, interactable);
+    this.byId.set(object.id, interactable);
   }
 
   private listenForInput(): void {
@@ -159,13 +197,13 @@ export class Interactables {
       this.current = found;
     }
 
-    // The glowing object fades in and out, unless the player is already looking at it.
-    if (this.glowing && this.glowing !== this.current) {
+    // Glowing objects fade in and out, unless the player is already looking at them.
+    if (this.glowing.size > 0) {
       const pulse = 0.12 + 0.22 * Math.abs(Math.sin(performance.now() / 450));
-      for (const mesh of this.glowing.object.meshes) {
-        mesh.renderOverlay = true;
-        mesh.overlayColor = HIGHLIGHT_COLOR;
-        mesh.overlayAlpha = pulse;
+      for (const interactable of this.glowing) {
+        if (interactable !== this.current) {
+          this.tint(interactable, true, pulse);
+        }
       }
     }
 
@@ -173,10 +211,16 @@ export class Interactables {
   }
 
   private setHighlight(interactable: Interactable | null, on: boolean): void {
-    for (const mesh of interactable?.object.meshes ?? []) {
+    if (interactable) {
+      this.tint(interactable, on, HIGHLIGHT_STRENGTH);
+    }
+  }
+
+  private tint(interactable: Interactable, on: boolean, strength: number): void {
+    for (const mesh of interactable.object.meshes) {
       mesh.renderOverlay = on;
       mesh.overlayColor = HIGHLIGHT_COLOR;
-      mesh.overlayAlpha = HIGHLIGHT_STRENGTH;
+      mesh.overlayAlpha = strength;
     }
   }
 
@@ -194,9 +238,10 @@ export class Interactables {
       this.scene.getTransformMatrix(),
       this.camera.viewport.toGlobal(width, height),
     );
+    const id = interactable.object.id;
     return {
-      id: interactable.object.id,
-      prompt: interactable.prompt,
+      id,
+      prompt: this.promptOverrides.get(id) ?? interactable.defaultPrompt,
       screenX: onScreen.x,
       screenY: onScreen.y,
     };
