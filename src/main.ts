@@ -18,11 +18,14 @@ import "./styles/menus.css";
 import "./styles/screens.css";
 import "./styles/scenarios.css";
 import "./styles/finale.css";
-import { createSubtitleVoicePlayer } from "./audio/VoicePlayer";
+import { AudioManager, type SfxName } from "./audio/AudioManager";
+import { connectSfxCues } from "./audio/sfxCues";
+import { createVoicePlayer, getVoiceLine, VOICE_IDS } from "./audio/VoicePlayer";
 import { DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
 import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
+import assetsJson from "./data/assets.json";
 import scenariosJson from "./data/scenarios.json";
 import text from "./data/text.json";
 import { GameClock } from "./scenarios/GameClock";
@@ -110,9 +113,46 @@ async function start(): Promise<void> {
   const overlayRoot = el("div", "overlay-root"); // scenario overlays, debrief, keypad
   uiRoot.append(overlayRoot);
   const subtitles = createSubtitleBar(uiRoot, settings);
-  const voice = createSubtitleVoicePlayer(subtitles, clock.wait);
-  const sequences = createSequences({ world, uiRoot, voice, subtitles, wait: clock.wait });
-  const screens = createScreenManager(uiRoot, { game, session });
+
+  // ------------------------------------------------------------------ sound
+  const audioConfig = assetsJson.audio;
+  const audio = new AudioManager(
+    import.meta.env.BASE_URL,
+    { voice: audioConfig.voicePath, sfx: audioConfig.sfxPath },
+    audioConfig.sfx as Partial<Record<SfxName, string | null>>,
+  );
+  const voice = createVoicePlayer({ audio, subtitles, wait: clock.wait });
+  // Download the 33 voice lines in the background while the participant reads the consent sheet.
+  audio.preloadVoices(VOICE_IDS.map((id) => getVoiceLine(id)?.file ?? "").filter(Boolean));
+  settings.subscribe((values) => audio.setVolumes(values.masterVolume, values.voiceVolume));
+  // Browsers only allow sound after a click or key press. The consent button unlocks it;
+  // this is a fallback for paths that skip consent (Play again, the debug panel).
+  const unlockOnGesture = (): void => audio.unlock();
+  window.addEventListener("pointerdown", unlockOnGesture);
+  window.addEventListener("keydown", unlockOnGesture);
+  const sfxCues = connectSfxCues(game, audio);
+
+  /** A PA announcement: a chime, then the words as a subtitle (there is no recording). */
+  function announce(words: string): void {
+    audio.chime();
+    hud.showPa(words);
+  }
+
+  const sequences = createSequences({
+    world,
+    uiRoot,
+    voice,
+    subtitles,
+    wait: clock.wait,
+    chime: () => audio.chime(),
+    alarm: () => audio.playSfx("alarm"),
+  });
+  const screens = createScreenManager(uiRoot, {
+    game,
+    session,
+    unlockAudio: () => audio.unlock(),
+    playVoice: (voiceId) => void voice.play(voiceId),
+  });
   const pauseMenu = createPauseMenu(uiRoot, settings);
 
   /** Normally Esc (which frees the mouse) opens the pause menu. The debug panel can switch that off. */
@@ -187,7 +227,14 @@ async function start(): Promise<void> {
       overlayRoot,
       setOverlayOpen,
       setWorldTargets,
-      notify: createWorldHooks(world),
+      notify: (() => {
+        // Scenario events go to the 3D hooks (NPCs, camera) and to the sound cues.
+        const worldHooks = createWorldHooks(world);
+        return (event) => {
+          worldHooks(event);
+          sfxCues(event);
+        };
+      })(),
       showNotice: (message, seconds) => hud.showNotice(message, seconds),
       debriefRevealMs: () => Math.max(40, DEBRIEF_REVEAL_MS * clock.scale),
     }),
@@ -251,6 +298,7 @@ async function start(): Promise<void> {
       return;
     }
     game.setPaused(true);
+    audio.pause(); // voices and sounds freeze with the timer
     pauseMenu.open();
     pauseOpenedAt = performance.now();
     syncWorld();
@@ -259,6 +307,7 @@ async function start(): Promise<void> {
   function closePause(): void {
     pauseMenu.close();
     game.setPaused(false);
+    audio.resume();
     syncWorld();
   }
 
@@ -270,6 +319,7 @@ async function start(): Promise<void> {
   };
   pauseMenu.onQuit = () => {
     pauseMenu.close();
+    audio.resume(); // the screens that follow may play sound
     game.quit(); // records the result, then moves to THANKS
   };
 
@@ -356,7 +406,7 @@ async function start(): Promise<void> {
     hud.showNotice(text.hud.notNow);
     hud.flashObjective();
   });
-  game.events.on("timerWarning", () => hud.showPa(text.pa.threeMinutes));
+  game.events.on("timerWarning", () => announce(text.pa.threeMinutes));
 
   game.events.on("stateChanged", ({ to }) => {
     // Tidy up whatever belonged to the state we are leaving.
@@ -401,7 +451,7 @@ async function start(): Promise<void> {
         window.setTimeout(() => game.finishFailure(), 0);
         break;
       case "EXIT_SEQUENCE":
-        hud.showPa(text.pa.lifted);
+        announce(text.pa.lifted);
         sequences.playExit(() => {
           if (game.state === "EXIT_SEQUENCE") {
             game.finishExitSequence();
@@ -450,6 +500,8 @@ async function start(): Promise<void> {
   if (DEBUG_FLAGS.debug && query.has("fast")) {
     // ?debug=1&fast=1 speeds up speech, typing and waits inside scenarios.
     clock.scale = FAST_DEBUG_SCALE;
+    // Sound would not keep up with 20x speed, so fast mode is silent (subtitles still show).
+    audio.enabled = false;
     // Also push the clock from a timer, so a slow frame rate cannot hold a test script up.
     window.setInterval(() => clock.update(20), 20);
   }
@@ -471,6 +523,19 @@ async function start(): Promise<void> {
       useObject: (objectId) => world.interactables.onInteract(objectId),
       useHint,
       chooseOption: (optionId) => runner.chooseOption(optionId),
+      voiceIds: VOICE_IDS,
+      playVoice: (voiceId) => voice.play(voiceId),
+      stopVoice: () => voice.stop(),
+      checkVoices: async () => {
+        // Downloads and decodes every voice file and reports its length (or that it failed).
+        const results = await Promise.all(
+          VOICE_IDS.map(async (id) => {
+            const seconds = await audio.voiceDuration(getVoiceLine(id)?.file ?? "");
+            return `${id}:${seconds === null ? "MISSING" : seconds.toFixed(2)}`;
+          }),
+        );
+        return results.join(" ");
+      },
       openPause,
       toggleProgress: () => hud.toggleProgress(),
       setAutoPause: (enabled) => (autoPause = enabled),

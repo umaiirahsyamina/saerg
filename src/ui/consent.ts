@@ -17,7 +17,7 @@ import {
   type ScreenBuilder,
 } from "./screenParts";
 
-export const createConsentScreen: ScreenBuilder = ({ game, session }) => {
+export const createConsentScreen: ScreenBuilder = ({ game, session, unlockAudio }) => {
   const panel = screenPanel(true);
   const copy = text.consent;
 
@@ -53,6 +53,8 @@ export const createConsentScreen: ScreenBuilder = ({ game, session }) => {
 
   // --------------------------------------------------------------- buttons
   const agree = menuButton(copy.agree, () => {
+    // This click is the moment the browser allows the game to make sound (Section 10).
+    unlockAudio();
     // The browser supplies the random session ID (Section 11).
     session.start(codeInput.value, () => crypto.randomUUID());
     game.goTo("TITLE");

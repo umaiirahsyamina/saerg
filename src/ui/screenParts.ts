@@ -11,6 +11,10 @@ import { el } from "./dom";
 export interface ScreenContext {
   game: Game;
   session: Session;
+  /** Lets the browser play sound. Called on the consent button (browsers require a click). */
+  unlockAudio: () => void;
+  /** Plays a voice line by its ID (Aina's voicemail on the ending screen). */
+  playVoice: (voiceId: string) => void;
 }
 
 /** A function that builds one screen and returns its root element. */

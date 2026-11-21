@@ -187,7 +187,8 @@
     "missedTitle": "Red flags you did not find",
     "noneMissed": "None. You found every red flag in the checks you reached.",
     "report": "Write the incident report",
-    "continueReplay": "Continue"
+    "continueReplay": "Continue",
+    "playVoicemail": "Play voicemail again"
   },
   "quiz": {
     "progress": "Question {n} of {total}",

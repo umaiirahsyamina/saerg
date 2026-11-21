@@ -3,7 +3,8 @@
  *
  *   - rank (Clean Escape / Escaped / Lockdown Failed), time used, XP, breaches
  *   - all 9 badges: earned in colour, missed greyed out
- *   - Aina's voicemail: AIN_04 (clean), AIN_05 (escaped) or AIN_06 (failed)
+ *   - Aina's voicemail: AIN_04 (clean), AIN_05 (escaped) or AIN_06 (failed), played
+ *     as the screen opens, with its words shown as the subtitle
  *   - Escaped: the scenarios that were breached
  *   - Lockdown Failed: the scenarios reached and the red flags missed
  *   - the button "Write the incident report"
@@ -33,7 +34,7 @@ function listSection(title: string, items: string[]): HTMLElement {
   return section;
 }
 
-export const createEndingScreen: ScreenBuilder = ({ game }) => {
+export const createEndingScreen: ScreenBuilder = ({ game, playVoice }) => {
   const panel = screenPanel(true);
   const result = game.result;
   if (!result) {
@@ -80,7 +81,13 @@ export const createEndingScreen: ScreenBuilder = ({ game }) => {
       el("span", "ending-voicemail-label", `${copy.voicemail} · ${line.speaker}`),
       el("p", "", line.subtitle),
     );
+    // The voicemail plays as the screen opens; the button plays it again.
+    const again = el("button", "menu-button ending-voicemail-again", copy.playVoicemail);
+    again.type = "button";
+    again.addEventListener("click", () => playVoice(voiceId));
+    voicemail.append(again);
     panel.append(voicemail);
+    playVoice(voiceId);
   }
 
   // ----------------------------------------------- what went wrong (if any)

@@ -115,4 +115,11 @@ export interface AssetsFile {
   textures: Record<string, string>;
   objects: ObjectDef[];
   npcs: NpcDef[];
+  /** Folders of the sound files, and which file is which sound effect. */
+  audio: {
+    voicePath: string;
+    sfxPath: string;
+    /** Logical name (alarm, ping, ...) → file name, or null when there is no file yet. */
+    sfx: Record<string, string | null>;
+  };
 }

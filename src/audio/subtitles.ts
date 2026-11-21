@@ -5,8 +5,9 @@
  *   - longer text is split at sentence breaks,
  *   - each card is shown for the audio's length, at least 2 seconds.
  *
- * Until the audio is connected in Milestone 6, the length of a card is
- * estimated from its number of words.
+ * When the audio file plays, its length is shared out between the cards
+ * (cardDurations). When it cannot play, each card's time is estimated from its
+ * number of words (estimateSeconds).
  *
  * Pure logic, unit-tested.
  */
@@ -16,7 +17,8 @@ export const SUBTITLE_LINE_LENGTH = 42;
 /** Two lines per card. */
 export const SUBTITLE_CARD_LENGTH = SUBTITLE_LINE_LENGTH * 2;
 
-const MIN_CARD_SECONDS = 2;
+/** No card is shown for less than this (Section 10). */
+export const MIN_CARD_SECONDS = 2;
 /** A comfortable speaking pace: about 2.6 words per second. */
 const SECONDS_PER_WORD = 0.38;
 
@@ -73,4 +75,19 @@ export function splitSubtitle(text: string, maxLength = SUBTITLE_CARD_LENGTH): s
 export function estimateSeconds(card: string): number {
   const words = card.split(/\s+/).filter((word) => word !== "").length;
   return Math.max(MIN_CARD_SECONDS, words * SECONDS_PER_WORD);
+}
+
+/**
+ * How long to show each card of a line whose audio lasts `totalSeconds`.
+ * The time is shared out by the number of characters on each card, and every
+ * card gets at least 2 seconds.
+ */
+export function cardDurations(cards: string[], totalSeconds: number): number[] {
+  const totalCharacters = cards.reduce((sum, card) => sum + card.length, 0);
+  if (totalCharacters === 0) {
+    return cards.map(() => MIN_CARD_SECONDS);
+  }
+  return cards.map((card) =>
+    Math.max(MIN_CARD_SECONDS, (Math.max(0, totalSeconds) * card.length) / totalCharacters),
+  );
 }

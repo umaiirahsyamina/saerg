@@ -5,7 +5,8 @@
     "position = where the object goes. rotation = degrees around [x, y, z]. fitSize = scale the model so its largest side is this many metres.",
     "region = keep only the parts of a model that sit inside this box (measured in the model's own coordinates).",
     "nodes = keep only parts whose node name matches this pattern. partOf = this ID is a piece of another object.",
-    "Any object whose file is missing is replaced by a labelled coloured box."
+    "Any object whose file is missing is replaced by a labelled coloured box.",
+    "audio.sfx maps each logical sound effect (CLAUDE.md Section 10) to a file in public/assets/audio/sfx/. null = no file yet: the sound is skipped with a warning."
   ],
   "paths": {
     "models": "assets/models/",
@@ -342,5 +343,19 @@
         "offset": [0, 0.02, 0.3]
       }
     }
-  ]
+  ],
+  "audio": {
+    "voicePath": "assets/audio/voice/",
+    "sfxPath": "assets/audio/sfx/",
+    "sfx": {
+      "alarm": "lockdown_alarm.mp3",
+      "ping": "notification_ping.mp3",
+      "phone_ring": "phone_ring.mp3",
+      "door_beep": "keypad_doorbeep.mp3",
+      "ransomware": null,
+      "office_ambience": null,
+      "success": null,
+      "breach": null
+    }
+  }
 }

@@ -71,6 +71,16 @@ All text shown to participants is in `src/data/`, so it can be changed without t
 | `scenarios.json` | The six scenarios: objectives, red flags, lessons                         |
 | `voice.json`     | Voice line IDs, audio files and subtitles                                 |
 
+## Sound
+
+- Voice lines: `public/assets/audio/voice/`, listed with their subtitles in `src/data/voice.json`.
+- Sound effects: `public/assets/audio/sfx/`. `src/data/assets.json` → `audio.sfx` says which file is
+  which effect. An effect set to `null` has no file yet and is skipped (one console warning).
+  To add one, copy the file into the folder and put its name in place of `null`.
+- Browsers only allow sound after a click, so sound starts when the participant agrees on the
+  consent screen. The PA chime is generated in code and needs no file.
+- In the debug panel, pick a line and press **Play line**, or **Play all lines** to hear all 33.
+
 ## Debug panel
 
 Open the game with `?debug=1` to get a panel that can jump to any state or scenario, apply a

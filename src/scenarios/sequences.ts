@@ -27,6 +27,10 @@ export interface SequencesOptions {
   voice: VoicePlayer;
   subtitles: SubtitleDisplay;
   wait: WaitFn;
+  /** Plays the short chime that comes before every PA announcement. */
+  chime: () => void;
+  /** Plays the lockdown alarm when the lights turn red. */
+  alarm: () => void;
 }
 
 export interface Sequences {
@@ -95,8 +99,9 @@ export function createSequences(options: SequencesOptions): Sequences {
     }
   }
 
-  /** Shows a line that has no audio (the PA) as subtitle cards. */
-  async function say(speaker: string, words: string, stale: () => boolean): Promise<void> {
+  /** A PA announcement: a chime, then the words as subtitle cards (it has no voice recording). */
+  async function announce(speaker: string, words: string, stale: () => boolean): Promise<void> {
+    options.chime();
     for (const card of splitSubtitle(words)) {
       subtitles.show(speaker, card);
       await wait(estimateSeconds(card) * 1000);
@@ -124,6 +129,13 @@ export function createSequences(options: SequencesOptions): Sequences {
     const mine = ++current;
     const stale = (): boolean => mine !== current;
     let finished = false;
+    let alarmPlayed = false;
+    const soundAlarm = (): void => {
+      if (!alarmPlayed) {
+        alarmPlayed = true;
+        options.alarm();
+      }
+    };
 
     /** Ends the intro in the same state whether it played through or was skipped. */
     const finish = (): void => {
@@ -132,6 +144,7 @@ export function createSequences(options: SequencesOptions): Sequences {
       current += 1;
       cleanUp();
       setLockdownLook(true, 0);
+      soundAlarm(); // a skipped intro still begins the lockdown with the alarm
       onDone();
     };
     onSkip = finish;
@@ -166,7 +179,8 @@ export function createSequences(options: SequencesOptions): Sequences {
       // 5:00 pm — lockdown.
       timeCard.textContent = text.intro.time2;
       setLockdownLook(true, 2);
-      await say(text.pa.speaker, text.pa.lockdown, stale);
+      soundAlarm();
+      await announce(text.pa.speaker, text.pa.lockdown, stale);
       if (stale()) return;
       finish();
     })();

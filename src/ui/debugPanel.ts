@@ -23,6 +23,9 @@
  *   wait:MILLISECONDS  pause the script
  *   progress · pause   open the Tab panel / the pause menu
  *   probe              note which element is under the middle of the screen (body data-probe)
+ *   voice:ID           play one voice line with its subtitle, e.g. voice:RAH_02
+ *   voices             play all 33 voice lines in order
+ *   voicecheck         load every voice file and note its length (body data-voicecheck)
  *
  * Add &fast=1 to make speech, typing and waits inside scenarios 20 times faster.
  *
@@ -46,6 +49,13 @@ export interface DebugPanelOptions {
   useObject: (objectId: string) => void;
   /** Use a hint (the same as pressing H). */
   useHint: () => void;
+  /** All voice IDs, for the voice tester. */
+  voiceIds: string[];
+  /** Plays one voice line with its subtitle; resolves when it has finished. */
+  playVoice: (voiceId: string) => Promise<void>;
+  stopVoice: () => void;
+  /** Loads every voice file and returns "ID:seconds" pairs (or "ID:MISSING"). */
+  checkVoices: () => Promise<string>;
   /** Open the pause menu (the same as pressing Esc). */
   openPause: () => void;
   /** Open or close the Tab progress panel. */
@@ -125,6 +135,16 @@ export function createDebugPanel(
     console.warn(`[SAERG debug] Gave up waiting for ${what}`);
   }
 
+  /** Plays every voice line in order, stopping if another line is started meanwhile. */
+  let voiceRun = 0;
+  async function playAllVoices(): Promise<void> {
+    const mine = ++voiceRun;
+    for (const voiceId of options.voiceIds) {
+      if (mine !== voiceRun) return;
+      await options.playVoice(voiceId);
+    }
+  }
+
   async function runCommand(command: string): Promise<void> {
     // Split at the first ":" only, so the argument may itself contain colons.
     const separator = command.indexOf(":");
@@ -136,6 +156,9 @@ export function createDebugPanel(
       ![
         "interact",
         "probe",
+        "voice",
+        "voices",
+        "voicecheck",
         "use",
         "hover",
         "option",
@@ -152,6 +175,14 @@ export function createDebugPanel(
     switch (name) {
       case "interact":
         return options.startScenario();
+      case "voice":
+        return options.playVoice(argument);
+      case "voices":
+        return playAllVoices();
+      case "voicecheck":
+        document.body.dataset.voicecheck = await options.checkVoices();
+        console.info("[SAERG debug] Voice check:", document.body.dataset.voicecheck);
+        return;
       case "probe": {
         // Records which element a click in the middle of the screen would land on.
         // In the 3D states it must be the game canvas, or the mouse cannot be captured.
@@ -314,6 +345,39 @@ export function createDebugPanel(
       button("3:05", () => game.debugSetTimeLeft(185)),
       button("0:10", () => game.debugSetTimeLeft(10)),
       button("−60 s", () => game.debugSetTimeLeft(game.timer.timeLeft - 60)),
+    ),
+  );
+
+  // Voice lines (Milestone 6: every line must play with the right subtitle).
+  const voiceSelect = el("select");
+  voiceSelect.setAttribute("aria-label", "Voice line");
+  for (const voiceId of options.voiceIds) {
+    const option = el("option", "", voiceId);
+    option.value = voiceId;
+    voiceSelect.append(option);
+  }
+  panel.append(
+    row(
+      voiceSelect,
+      button(
+        "Play line",
+        () => {
+          voiceRun += 1;
+          void options.playVoice(voiceSelect.value);
+        },
+        true,
+      ),
+    ),
+    row(
+      button("Play all lines", () => void playAllVoices(), true),
+      button(
+        "Stop",
+        () => {
+          voiceRun += 1;
+          options.stopVoice();
+        },
+        true,
+      ),
     ),
   );
 
