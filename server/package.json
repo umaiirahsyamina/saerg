@@ -1,0 +1,20 @@
+{
+  "name": "saerg-analytics-server",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Analytics API for SAERG: receives game events and exports them as CSV",
+  "type": "module",
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0"
+  }
+}

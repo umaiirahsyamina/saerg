@@ -15,6 +15,11 @@ export interface ScreenContext {
   unlockAudio: () => void;
   /** Plays a voice line by its ID (Aina's voicemail on the ending screen). */
   playVoice: (voiceId: string) => void;
+  /**
+   * Researcher tools, present only with ?researcher=1 in the address:
+   * download this computer's session data, and how many events are still unsent.
+   */
+  researcher?: { download: () => void; unsentCount: () => number };
 }
 
 /** A function that builds one screen and returns its root element. */

@@ -6,7 +6,8 @@
  *   - "Scammed? Call your bank and NSRC 997 immediately."
  *   - Play again (no consent, no quizzes) and Close
  *
- * The researcher-only "Download session data" button is added in Milestone 7.
+ * With ?researcher=1 in the address, a "Download session data (JSON)" button
+ * also appears (Section 11), for when the analytics server could not be reached.
  */
 import text from "../data/text.json";
 import { el, fill } from "./dom";
@@ -18,7 +19,7 @@ import {
   type ScreenBuilder,
 } from "./screenParts";
 
-export const createThanksScreen: ScreenBuilder = ({ game, session }) => {
+export const createThanksScreen: ScreenBuilder = ({ game, session, researcher }) => {
   const panel = screenPanel(true);
   const copy = text.thanks;
 
@@ -78,5 +79,14 @@ export const createThanksScreen: ScreenBuilder = ({ game, session }) => {
     ),
     closedNote,
   );
+
+  if (researcher) {
+    const tools = el("div", "researcher-tools");
+    tools.append(
+      el("p", "screen-note", fill(copy.downloadNote, { n: researcher.unsentCount() })),
+      buttonRow(menuButton(copy.download, researcher.download)),
+    );
+    panel.append(tools);
+  }
   return panel;
 };

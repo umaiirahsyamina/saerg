@@ -42,11 +42,38 @@ jobs:
 
       - name: Build (type-check + Vite)
         run: npm run build
+        env:
+          # Address of the analytics server, from Settings → Secrets and variables →
+          # Actions → Variables. If it is not set, the game keeps events on each computer.
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
 
       - name: Upload the built site
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
+
+  # The analytics server is tested separately: a server problem must not stop the game deploying.
+  server-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install server dependencies
+        run: npm ci
+
+      - name: Run server tests
+        run: npm test
 
   deploy:
     needs: build

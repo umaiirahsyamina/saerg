@@ -667,3 +667,9 @@ textarea.field-input {
     animation: none;
   }
 }
+
+/* Researcher-only download on the THANKS screen (?researcher=1). */
+.researcher-tools {
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-strong);
+}

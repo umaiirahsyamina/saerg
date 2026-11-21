@@ -6,7 +6,16 @@ import tseslint from "typescript-eslint";
 import prettier from "eslint-config-prettier";
 
 export default tseslint.config(
-  { ignores: ["dist/", "node_modules/", "public/", "coverage/"] },
+  {
+    ignores: [
+      "dist/",
+      "node_modules/",
+      "public/",
+      "coverage/",
+      "server/node_modules/",
+      "server/data/",
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -21,6 +30,9 @@ export default tseslint.config(
   {
     files: ["server/**/*.js", "*.config.js", "*.config.ts"],
     languageOptions: { globals: { ...globals.node } },
+    rules: {
+      "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
   },
   prettier,
 );

@@ -44,7 +44,7 @@ src/
   analytics/    event queue and local fallback
   data/         all game text and content as JSON
   styles/       CSS
-server/         analytics API (Express + SQLite), added in Milestone 7
+server/         analytics API (Express + SQLite)
 tests/          Vitest unit tests
 public/assets/  3D models, textures and audio
 ```
@@ -121,6 +121,102 @@ All six scenarios are played from `src/data/scenarios.json` by one generic
 - `consequences`, `debrief` and `clue` hold the text shown after a choice.
 
 `npm test` plays every path of every tree and checks each outcome against the specification.
+
+## Analytics (research data)
+
+The game records the events listed in Section 11 of the specification (consent, quiz answers,
+every choice, red flags, hints, reports, breaches, the ending, the survey) and sends them to the
+analytics server in `server/`. Only the participant code and a random session ID identify anyone;
+nothing is recorded before consent.
+
+**If the server cannot be reached, nothing is lost.** Events are kept in the browser's storage on
+that computer and sent on the next visit. With `?researcher=1` in the address, the THANKS screen
+shows **Download session data (JSON)** to save them by hand.
+
+### Run the server on your computer
+
+Needs Node.js 20.12 or newer.
+
+```
+cd server
+npm install
+copy .env.example .env      (macOS / Linux: cp .env.example .env)
+```
+
+Open `server/.env` and set `ADMIN_TOKEN` to a long random secret. To make one:
+
+```
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+```
+
+Then start it, and in a second terminal start the game pointed at it:
+
+```
+cd server
+npm start                   (listens on http://localhost:3000)
+```
+
+```
+set VITE_API_URL=http://localhost:3000 && npm run dev        (Windows cmd)
+$env:VITE_API_URL="http://localhost:3000"; npm run dev       (PowerShell)
+VITE_API_URL=http://localhost:3000 npm run dev               (macOS / Linux)
+```
+
+The game's debug panel (`?debug=1`) shows `analytics: delivered · 0 unsent` when it works.
+
+### Download the data
+
+Open this address, with your token, in a browser:
+
+```
+http://localhost:3000/api/export.csv?token=YOUR_ADMIN_TOKEN
+```
+
+or, without putting the token in the address:
+
+```
+curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" -o events.csv http://localhost:3000/api/export.csv
+```
+
+The CSV has one row per event. Useful columns:
+
+| Column                                     | Meaning                                                                |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `participant_code`, `session_id`           | Who and which visit                                                    |
+| `event`, `ts`                              | What happened, and when (the participant's computer clock)             |
+| `is_replay`                                | `true` for events after "Play again"                                   |
+| `session_complete`                         | `true` if that session reached the feedback form; `false` if abandoned |
+| `scenario_id`, `option_id`, `outcome`, ... | The event's own fields, copied into columns                            |
+| `data`                                     | Every field of the event, as JSON                                      |
+
+### Server tests
+
+```
+cd server
+npm test
+```
+
+### Put the server online
+
+The game on GitHub Pages needs the server at a public `https://` address. Any host that runs a
+Node.js web service works. Whichever you choose:
+
+1. **Persistent storage is essential.** The data lives in one SQLite file. On many free plans the
+   disk is wiped whenever the service restarts or sleeps, which would delete your data. Choose a
+   plan with a persistent disk or volume, and set `DB_PATH` to a file on it. Check the host's
+   current terms before your study; free tiers change often.
+2. Point the host at the `server` folder. Build command `npm install`, start command `npm start`.
+3. Set the environment variables there (not in a committed file): `ADMIN_TOKEN`, `DB_PATH`, and
+   `ALLOWED_ORIGIN=https://umaiirahsyamina.github.io`. The host sets `PORT` itself.
+4. Open `https://YOUR-SERVER/api/health`. It should say `{"ok":true}`.
+5. In GitHub: **Settings → Secrets and variables → Actions → Variables → New repository variable**,
+   name `VITE_API_URL`, value `https://YOUR-SERVER` (no trailing slash). Push to `main`; the next
+   deploy sends events to it.
+6. Download the CSV after every lab session, so a server problem can never cost more than one day.
+
+**Simplest option for a supervised lab session:** run the server on your own laptop (above) and
+the game from the same laptop with `npm run dev`. No hosting is needed, and the data never leaves
+your computer.
 
 ## Third-party assets
 

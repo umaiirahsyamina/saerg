@@ -26,6 +26,9 @@
  *   voice:ID           play one voice line with its subtitle, e.g. voice:RAH_02
  *   voices             play all 33 voice lines in order
  *   voicecheck         load every voice file and note its length (body data-voicecheck)
+ *   consent:CODE       give consent with a participant code (analytics starts recording)
+ *   waitfor:STATE      wait (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING
+ *   analytics          note the analytics queue state (body data-analytics)
  *
  * Add &fast=1 to make speech, typing and waits inside scenarios 20 times faster.
  *
@@ -49,6 +52,10 @@ export interface DebugPanelOptions {
   useObject: (objectId: string) => void;
   /** Use a hint (the same as pressing H). */
   useHint: () => void;
+  /** Debug shortcut: give consent with this participant code, so analytics records. */
+  startSession: (participantCode: string) => void;
+  /** One line about the analytics queue, for the readout and the "analytics" command. */
+  analyticsInfo: () => string;
   /** All voice IDs, for the voice tester. */
   voiceIds: string[];
   /** Plays one voice line with its subtitle; resolves when it has finished. */
@@ -125,8 +132,12 @@ export function createDebugPanel(
     new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 
   /** Tries something every 100 ms until it succeeds or patience runs out. */
-  async function retry(attempt: () => boolean, what: string): Promise<void> {
-    for (let waited = 0; waited < PATIENCE_MS; waited += 100) {
+  async function retry(
+    attempt: () => boolean,
+    what: string,
+    patienceMs = PATIENCE_MS,
+  ): Promise<void> {
+    for (let waited = 0; waited < patienceMs; waited += 100) {
       if (attempt()) {
         return;
       }
@@ -159,6 +170,9 @@ export function createDebugPanel(
         "voice",
         "voices",
         "voicecheck",
+        "consent",
+        "waitfor",
+        "analytics",
         "use",
         "hover",
         "option",
@@ -175,6 +189,14 @@ export function createDebugPanel(
     switch (name) {
       case "interact":
         return options.startScenario();
+      case "waitfor":
+        // Waits (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING.
+        return retry(() => game.state === argument, `state ${argument}`, 120000);
+      case "consent":
+        return options.startSession(argument || "DEBUG01");
+      case "analytics":
+        document.body.dataset.analytics = options.analyticsInfo();
+        return;
       case "voice":
         return options.playVoice(argument);
       case "voices":
@@ -415,7 +437,12 @@ export function createDebugPanel(
     async runScript(script: string): Promise<void> {
       // One command at a time, because some of them wait for the game to catch up.
       for (const command of script.split(",").filter((part) => part.trim() !== "")) {
-        await runCommand(command);
+        try {
+          await runCommand(command);
+        } catch (error) {
+          // A mistyped command (e.g. an invalid CSS selector) must not stop the rest.
+          console.warn(`[SAERG debug] Command "${command}" failed:`, error);
+        }
       }
     },
   };

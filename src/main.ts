@@ -18,10 +18,12 @@ import "./styles/menus.css";
 import "./styles/screens.css";
 import "./styles/scenarios.css";
 import "./styles/finale.css";
+import { AnalyticsClient } from "./analytics/AnalyticsClient";
+import { connectAnalytics, downloadJson } from "./analytics/connectAnalytics";
 import { AudioManager, type SfxName } from "./audio/AudioManager";
 import { connectSfxCues } from "./audio/sfxCues";
 import { createVoicePlayer, getVoiceLine, VOICE_IDS } from "./audio/VoicePlayer";
-import { DEBUG_FLAGS } from "./config";
+import { API_URL, DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
 import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
@@ -107,6 +109,28 @@ async function start(): Promise<void> {
   /** Scenario timing runs on this clock, which stops while the game is paused. */
   const clock = new GameClock();
 
+  // -------------------------------------------------------------- analytics
+  // Research events go to the server every 5 s, and are kept on this computer
+  // until the server confirms them (Section 11).
+  const analytics = new AnalyticsClient({
+    apiUrl: API_URL,
+    storage: window.localStorage,
+    fetch: (input, init) => window.fetch(input, init),
+    sendBeacon: (url, data) => navigator.sendBeacon(url, data),
+    isReplay: () => game.isReplay,
+  });
+  const { startSession: startAnalyticsSession } = connectAnalytics(game, session, analytics, {
+    userAgent: navigator.userAgent,
+  });
+  analytics.start();
+  // When the tab is closed, refreshed or hidden, hand the queue to the browser to deliver.
+  window.addEventListener("pagehide", () => analytics.flushOnExit());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      analytics.flushOnExit();
+    }
+  });
+
   // The order here is the stacking order on screen: later ones sit on top.
   const hud = createHud(uiRoot);
   const crosshair = createCrosshair(uiRoot);
@@ -152,6 +176,16 @@ async function start(): Promise<void> {
     session,
     unlockAudio: () => audio.unlock(),
     playVoice: (voiceId) => void voice.play(voiceId),
+    researcher: DEBUG_FLAGS.researcher
+      ? {
+          unsentCount: () => analytics.unsent.length,
+          download: () => {
+            const code = session.participantCode || "no-consent";
+            const date = new Date().toISOString().slice(0, 10);
+            downloadJson(analytics.exportData(), `saerg-session-${code}-${date}.json`);
+          },
+        }
+      : undefined,
   });
   const pauseMenu = createPauseMenu(uiRoot, settings);
 
@@ -515,7 +549,8 @@ async function start(): Promise<void> {
         const position = world.player.camera.position;
         return (
           `x ${position.x.toFixed(2)}  z ${position.z.toFixed(2)}\n` +
-          `${engine.getFps().toFixed(0)} fps · ${world.scene.getActiveMeshes().length} meshes drawn`
+          `${engine.getFps().toFixed(0)} fps · ${world.scene.getActiveMeshes().length} meshes drawn\n` +
+          `analytics: ${analytics.status} · ${analytics.unsent.length} unsent`
         );
       },
       beforeAction: resetScenarios,
@@ -523,6 +558,19 @@ async function start(): Promise<void> {
       useObject: (objectId) => world.interactables.onInteract(objectId),
       useHint,
       chooseOption: (optionId) => runner.chooseOption(optionId),
+      startSession: (code) => {
+        // Debug shortcut for testing analytics without the consent screen.
+        if (!session.hasConsented) {
+          session.start(code, () => crypto.randomUUID());
+          if (game.state === "CONSENT") {
+            game.goTo("TITLE"); // the normal way: analytics starts recording here
+          } else {
+            startAnalyticsSession(); // the debug panel jumped past the consent screen
+          }
+        }
+      },
+      analyticsInfo: () =>
+        `analytics: ${analytics.status} · ${analytics.unsent.length} unsent · ${analytics.visitEvents.length} this visit`,
       voiceIds: VOICE_IDS,
       playVoice: (voiceId) => voice.play(voiceId),
       stopVoice: () => voice.stop(),

@@ -235,7 +235,9 @@
     "scammed": "Scammed? Call your bank and NSRC 997 immediately.",
     "playAgain": "Play again",
     "close": "Close",
-    "closed": "You can close this tab now."
+    "closed": "You can close this tab now.",
+    "download": "Download session data (JSON)",
+    "downloadNote": "Researcher only. Events stored on this computer and not yet sent: {n}."
   },
   "scenario": {
     "inspect": "Inspect",
