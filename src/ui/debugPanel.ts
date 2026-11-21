@@ -28,6 +28,8 @@
  *   voicecheck         load every voice file and note its length (body data-voicecheck)
  *   consent:CODE       give consent with a participant code (analytics starts recording)
  *   waitfor:STATE      wait (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING
+ *   fps:SECONDS        measure the average frame rate (body data-fps)
+ *   snapshot           note digits, XP, breaches and the event log (body data-snapshot)
  *   analytics          note the analytics queue state (body data-analytics)
  *
  * Add &fast=1 to make speech, typing and waits inside scenarios 20 times faster.
@@ -56,6 +58,10 @@ export interface DebugPanelOptions {
   startSession: (participantCode: string) => void;
   /** One line about the analytics queue, for the readout and the "analytics" command. */
   analyticsInfo: () => string;
+  /** Average frame rate over some seconds, as one line of text. */
+  measureFps: (seconds: number) => Promise<string>;
+  /** The game's state as JSON (for checking test-plan paths). */
+  snapshot: () => string;
   /** All voice IDs, for the voice tester. */
   voiceIds: string[];
   /** Plays one voice line with its subtitle; resolves when it has finished. */
@@ -172,6 +178,8 @@ export function createDebugPanel(
         "voicecheck",
         "consent",
         "waitfor",
+        "fps",
+        "snapshot",
         "analytics",
         "use",
         "hover",
@@ -189,6 +197,14 @@ export function createDebugPanel(
     switch (name) {
       case "interact":
         return options.startScenario();
+      case "fps":
+        document.body.dataset.fps = await options.measureFps(Number(argument) || 5);
+        console.info("[SAERG debug]", document.body.dataset.fps);
+        return;
+      case "snapshot":
+        document.body.dataset.snapshot = options.snapshot();
+        console.info("[SAERG debug] snapshot", document.body.dataset.snapshot);
+        return;
       case "waitfor":
         // Waits (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING.
         return retry(() => game.state === argument, `state ${argument}`, 120000);

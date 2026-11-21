@@ -17,5 +17,7 @@ export default defineConfig(({ command }) => ({
     // Game logic (state machine, timer, scoring) is pure TypeScript, so Node is enough.
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // Tests normally see stylesheets as empty. The contrast test needs the real colours.
+    css: { include: [/main\.css/] },
   },
 }));

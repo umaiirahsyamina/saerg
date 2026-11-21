@@ -25,6 +25,7 @@ import { connectSfxCues } from "./audio/sfxCues";
 import { createVoicePlayer, getVoiceLine, VOICE_IDS } from "./audio/VoicePlayer";
 import { API_URL, DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
+import { IdleNudge } from "./core/IdleNudge";
 import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
 import assetsJson from "./data/assets.json";
@@ -48,6 +49,8 @@ import { createScreenManager } from "./ui/screens";
 import { createSubtitleBar } from "./ui/subtitleBar";
 import { showWebGLError } from "./ui/webglError";
 import { createWorld } from "./world/createWorld";
+import { freezeStaticMaterials } from "./world/OfficeBuilder";
+import { ResolutionGovernor } from "./world/ResolutionGovernor";
 
 /** How long the next scenario's object pulses after it becomes the objective. */
 const TARGET_GLOW_MS = 15000;
@@ -60,6 +63,15 @@ const DEBRIEF_REVEAL_MS = 1200;
 
 /** How long the instruction for an in-office step ("You are carrying...") stays on screen. */
 const INSTRUCTION_SECONDS = 10;
+
+/**
+ * A frame never counts for more than this. When the tab is hidden the browser stops
+ * drawing; the first frame afterwards must not swallow minutes of lockdown time.
+ */
+const MAX_FRAME_SECONDS = 0.25;
+
+/** How often the frame rate is checked to adjust the resolution. */
+const GOVERNOR_INTERVAL_MS = 1000;
 
 /** Ignore Esc for a moment after the menu opens, so one key press cannot open and close it. */
 const ESCAPE_GUARD_MS = 300;
@@ -81,10 +93,21 @@ async function start(): Promise<void> {
   const canvas = getRequiredElement<HTMLCanvasElement>("game-canvas");
   const uiRoot = getRequiredElement<HTMLDivElement>("ui-root");
 
+  // Some browsers (or disabled graphics drivers) offer no WebGL at all (Section 8.9).
+  const probe = document.createElement("canvas");
+  if (!probe.getContext("webgl2") && !probe.getContext("webgl")) {
+    console.error("[SAERG] WebGL is unavailable.");
+    showWebGLError(uiRoot);
+    return;
+  }
+
   let engine: Engine;
   try {
     // "true" switches on antialiasing (smoother edges).
-    engine = new Engine(canvas, true);
+    // canvasTabIndex -1: Babylon.js would otherwise put the canvas first in the Tab order
+    // (tabindex 1). The game listens for keys on the whole window, so the canvas never needs
+    // keyboard focus; keep it out of the way of keyboard users (accessibility audit).
+    engine = new Engine(canvas, true, { canvasTabIndex: -1 });
   } catch (error) {
     // The browser could not create a WebGL context (very old browser or disabled GPU).
     console.error("[SAERG] WebGL is unavailable:", error);
@@ -98,6 +121,22 @@ async function start(): Promise<void> {
   const world = await createWorld(engine, canvas, (fraction) => loading.setProgress(fraction));
   await world.scene.whenReadyAsync();
   loading.hide();
+
+  // ------------------------------------------------------------- performance
+  freezeStaticMaterials(world.objects);
+  // The game does its own "what is in front of me" check (Interactables), so
+  // Babylon's check on every mouse movement and click is wasted work.
+  world.scene.skipPointerMovePicking = true;
+  world.scene.skipPointerDownPicking = true;
+  world.scene.skipPointerUpPicking = true;
+  const governor = new ResolutionGovernor();
+  window.setInterval(() => {
+    const level = governor.update(engine.getFps(), GOVERNOR_INTERVAL_MS / 1000);
+    if (level !== null) {
+      engine.setHardwareScalingLevel(level);
+      console.info(`[SAERG] Frame rate low: 3D resolution scale now 1/${level}.`);
+    }
+  }, GOVERNOR_INTERVAL_MS);
   // NPCs appear only when their scene begins.
   world.npcs.forEach((npc) => npc.setVisible(false));
 
@@ -229,6 +268,7 @@ async function start(): Promise<void> {
   /** Called by scenario panels when they open and close. */
   function setOverlayOpen(open: boolean): void {
     overlayOpen = open;
+    updateIdleNudge();
     syncWorld();
     if (!open && game.isPlayable && !isCinematic() && !screens.isOpen && !pauseMenu.isOpen) {
       // Closing a panel is a click or key press, so the browser lets us take the mouse back.
@@ -253,6 +293,8 @@ async function start(): Promise<void> {
     }
   }
 
+  const worldHooks = createWorldHooks(world);
+
   // All six scenarios are played from scenarios.json by the generic runner.
   const runner = new ScenarioRunner({
     game,
@@ -261,14 +303,11 @@ async function start(): Promise<void> {
       overlayRoot,
       setOverlayOpen,
       setWorldTargets,
-      notify: (() => {
-        // Scenario events go to the 3D hooks (NPCs, camera) and to the sound cues.
-        const worldHooks = createWorldHooks(world);
-        return (event) => {
-          worldHooks(event);
-          sfxCues(event);
-        };
-      })(),
+      // Scenario events go to the 3D hooks (NPCs, camera, USB drive) and to the sound cues.
+      notify: (event) => {
+        worldHooks(event);
+        sfxCues(event);
+      },
       showNotice: (message, seconds) => hud.showNotice(message, seconds),
       debriefRevealMs: () => Math.max(40, DEBRIEF_REVEAL_MS * clock.scale),
     }),
@@ -308,6 +347,30 @@ async function start(): Promise<void> {
       onLeave: hideKeypad,
     });
     setOverlayOpen(true);
+  }
+
+  // ------------------------------------------------------------ idle nudge
+  // After 60 s without progress, the objective card pulses and the target glows (Section 6).
+  const idleNudge = new IdleNudge({
+    onNudge: () => {
+      hud.setObjectivePulse(true);
+      world.interactables.setGlowing([game.currentScenario.locationObjectId]);
+    },
+    onClear: () => hud.setObjectivePulse(false),
+  });
+  /** Idle time counts only while the player should be finding the next object. */
+  function updateIdleNudge(): void {
+    const searching =
+      game.state === "LOCKDOWN" &&
+      !overlayOpen &&
+      (game.phase === "EXPLORE" || game.phase === "EXIT_CODE");
+    idleNudge.setActive(searching);
+  }
+  for (const progressEvent of ["phaseChanged", "choiceMade", "flagFound", "hintUsed"] as const) {
+    game.events.on(progressEvent, () => {
+      idleNudge.progress();
+      updateIdleNudge();
+    });
   }
 
   /** The player pressed E on the current scenario's object. */
@@ -356,6 +419,13 @@ async function start(): Promise<void> {
     audio.resume(); // the screens that follow may play sound
     game.quit(); // records the result, then moves to THANKS
   };
+
+  // Switching to another tab or window pauses the game, as Esc does.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      openPause();
+    }
+  });
 
   document.addEventListener("pointerlockchange", () => {
     const locked = world.player.isPointerLocked;
@@ -457,6 +527,7 @@ async function start(): Promise<void> {
     }
     screens.show(to);
     syncWorld();
+    updateIdleNudge();
 
     switch (to) {
       case "INTRO":
@@ -514,16 +585,27 @@ async function start(): Promise<void> {
       world.interactables.setGlowing([]);
     }
   });
+  // "Play again": put the office back as it was (USB drive on the floor, NPCs gone),
+  // using each hook's own "abandoned" clean-up (Section 8.9, Replay).
+  game.events.on("replay", () => {
+    setWorldTargets([]);
+    world.interactables.setGlowing([]);
+    for (const scenario of scenarioDefs) {
+      worldHooks({ type: "aborted", scenarioId: scenario.id });
+    }
+  });
+
   game.events.on("ended", (result) => console.info("[SAERG] Game ended:", result));
 
   settings.subscribe((values) => (world.player.sensitivityMultiplier = values.mouseSensitivity));
 
   // Once per frame: advance the countdown and the scenario clock, then redraw the HUD.
   world.scene.onBeforeRenderObservable.add(() => {
-    const elapsedMs = engine.getDeltaTime();
+    const elapsedMs = Math.min(engine.getDeltaTime(), MAX_FRAME_SECONDS * 1000);
     game.tick(elapsedMs / 1000);
     if (!game.isPaused) {
       clock.update(elapsedMs);
+      idleNudge.tick(elapsedMs / 1000);
     }
     hud.render(game.snapshot());
   });
@@ -571,6 +653,32 @@ async function start(): Promise<void> {
       },
       analyticsInfo: () =>
         `analytics: ${analytics.status} · ${analytics.unsent.length} unsent · ${analytics.visitEvents.length} this visit`,
+      measureFps: async (seconds) => {
+        // Average frames per second over a period, at the current resolution.
+        const samples: number[] = [];
+        for (let i = 0; i < seconds * 4; i++) {
+          await new Promise((resolve) => window.setTimeout(resolve, 250));
+          samples.push(engine.getFps());
+        }
+        const average = samples.reduce((sum, fps) => sum + fps, 0) / samples.length;
+        return `${average.toFixed(1)} fps at ${engine.getRenderWidth()}x${engine.getRenderHeight()} (scale 1/${governor.scalingLevel}), ${world.scene.getActiveMeshes().length} meshes drawn, GPU: ${engine.getGlInfo().renderer}`;
+      },
+      snapshot: () =>
+        JSON.stringify({
+          state: game.state,
+          phase: game.phase,
+          scenario: game.currentScenario.id,
+          digits: game.scoring.digits,
+          xp: game.scoring.xp,
+          breaches: game.scoring.breaches,
+          timeLeft: Math.round(game.timer.timeLeft),
+          paused: game.isPaused,
+          idleNudge: idleNudge.isNudging,
+          events: analytics.visitEvents.map((event) => {
+            const detail = event.optionId ?? event.channel ?? event.breachCount ?? "";
+            return `${event.event}${detail === "" ? "" : ":" + String(detail)}`;
+          }),
+        }),
       voiceIds: VOICE_IDS,
       playVoice: (voiceId) => voice.play(voiceId),
       stopVoice: () => voice.stop(),

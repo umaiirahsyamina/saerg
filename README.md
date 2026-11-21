@@ -13,15 +13,16 @@ The full game specification is in [CLAUDE.md](CLAUDE.md).
 
 ## Commands
 
-| Command           | What it does                                          |
-| ----------------- | ----------------------------------------------------- |
-| `npm install`     | Install dependencies (first time only)                |
-| `npm run dev`     | Start the local dev server at http://localhost:5173   |
-| `npm test`        | Run the unit tests (Vitest)                           |
-| `npm run lint`    | Check the code with ESLint                            |
-| `npm run format`  | Format the code with Prettier                         |
-| `npm run build`   | Type-check and build the production site into `dist/` |
-| `npm run preview` | Serve the production build locally (under `/saerg/`)  |
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `npm install`       | Install dependencies (first time only)                  |
+| `npm run dev`       | Start the local dev server at http://localhost:5173     |
+| `npm test`          | Run the unit tests (Vitest)                             |
+| `npm run lint`      | Check the code with ESLint                              |
+| `npm run format`    | Format the code with Prettier                           |
+| `npm run build`     | Type-check and build the production site into `dist/`   |
+| `npm run preview`   | Serve the production build locally (under `/saerg/`)    |
+| `npm run test-plan` | Regenerate `docs/TEST_PLAN.md` after changing scenarios |
 
 ## Deployment
 
@@ -217,6 +218,49 @@ Node.js web service works. Whichever you choose:
 **Simplest option for a supervised lab session:** run the server on your own laptop (above) and
 the game from the same laptop with `npm run dev`. No hosting is needed, and the data never leaves
 your computer.
+
+## Quality checks (Milestone 8)
+
+Measured on 21 November 2026. Targets from Section 2 of the specification.
+
+**Frame rate** (target: at least 30 fps at 1080p on integrated graphics). Measured with the debug
+command `fps:15` on a laptop with AMD Radeon integrated graphics (Ryzen class), browser window
+about 1900 × 1000:
+
+| Browser     | Whole office | Courier scene (NPC walking) |
+| ----------- | ------------ | --------------------------- |
+| Chrome 157  | 60 fps       | 60 fps                      |
+| Edge 157    | 60 fps       | 60 fps                      |
+| Firefox 143 | 47 fps       | not measured                |
+
+60 fps is the browser's limit (the screen's refresh rate). If a slower computer stays below 30 fps
+for 3 seconds, the game lowers the 3D resolution step by step (`src/world/ResolutionGovernor.ts`);
+menus and text stay sharp because they are HTML.
+
+**Download size** (target: at most 40 MB; first playable in at most 15 s):
+
+| Part                                        | Size  |
+| ------------------------------------------- | ----- |
+| Whole site (`dist/`)                        | 24 MB |
+| 3D models and animations                    | 14 MB |
+| Voice lines and sound effects               | 3 MB  |
+| Program code (JavaScript + CSS, compressed) | 1 MB  |
+| Needed before the consent screen appears    | 15 MB |
+
+At 20 Mbit/s the first playable screen needs about 6 s of downloading (about 13 s at 10 Mbit/s).
+Voice lines load in the background while the consent sheet is read.
+
+**Accessibility.** Lighthouse accessibility audit (desktop): 100 on the consent, title, quiz,
+email scenario, debrief, exit keypad, ending, feedback and thanks screens. All text colours meet
+the 4.5:1 contrast ratio (checked by `tests/contrast.test.ts`). Every button is at least 44 px
+tall, every voice line has a subtitle, focus is always visible, and animations stop for players
+who ask their system for reduced motion.
+
+**Browsers.** Chrome 157, Edge 157 and Firefox 143 (Windows) all play the same scripted route
+through scenarios 1, 4 and 6 with identical results.
+
+**Test plan.** `docs/TEST_PLAN.md` lists all routes through all six scenarios. Each is checked by
+`npm test` and has a link that plays it in the browser through the debug panel.
 
 ## Third-party assets
 

@@ -12,7 +12,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test-plan": "vitest run tests/testPlan.test.ts --update"
   },
   "dependencies": {
     "@babylonjs/core": "^9.36.0",

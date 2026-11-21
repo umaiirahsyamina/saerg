@@ -415,6 +415,7 @@
 
 .tutorial-skip {
   align-self: flex-end;
+  min-height: 44px; /* every button is at least 44 px tall (Section 5) */
   padding: 4px 0;
   background: none;
   border: 0;

@@ -115,6 +115,11 @@
   display: none;
 }
 
+/* Idle nudge: after 60 s without progress the card keeps pulsing until the player acts. */
+.hud-objective.is-nudging {
+  animation: hud-flash 1.6s ease-out infinite;
+}
+
 /* ---------- Top right: Breach Meter + XP ---------- */
 .hud-top-right {
   position: absolute;
@@ -309,7 +314,13 @@
 /* People who ask their system for less motion get no pulsing or flashing. */
 @media (prefers-reduced-motion: reduce) {
   .hud-timer.is-low,
-  .hud-objective.is-flashing {
+  .hud-objective.is-flashing,
+  .hud-objective.is-nudging {
     animation: none;
+  }
+
+  /* Without motion, the nudge is shown as a steady amber outline instead. */
+  .hud-objective.is-nudging {
+    border-color: var(--accent);
   }
 }

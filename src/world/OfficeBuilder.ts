@@ -234,3 +234,27 @@ export function buildOffice(
 
   return placed;
 }
+
+/**
+ * Performance: "freezes" the materials of objects that never change, so
+ * Babylon.js stops re-checking them every frame (CLAUDE.md Section 2).
+ * Call this only once everything has loaded: a frozen material would not
+ * notice a texture that finished loading afterwards.
+ * Highlights still work, because they are drawn per mesh, not by the material.
+ */
+export function freezeStaticMaterials(objects: Map<string, PlacedObject>): number {
+  const frozen = new Set<unknown>();
+  for (const object of objects.values()) {
+    if (object.def.movable || object.def.aliasOf || object.def.partOf) {
+      continue;
+    }
+    for (const mesh of object.meshes) {
+      const material = mesh.material;
+      if (material && !frozen.has(material)) {
+        material.freeze();
+        frozen.add(material);
+      }
+    }
+  }
+  return frozen.size;
+}

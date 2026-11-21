@@ -28,6 +28,8 @@ export interface Hud {
   showPa(message: string): void;
   /** Make the objective card flash once to draw the eye. */
   flashObjective(): void;
+  /** Keep the objective card pulsing until switched off (the idle nudge). */
+  setObjectivePulse(on: boolean): void;
   /** Open or close the badges / progress panel. */
   toggleProgress(): void;
   /** Called when the hint button is clicked. */
@@ -163,7 +165,12 @@ export function createHud(uiRoot: HTMLElement): Hud {
       barElements.forEach((bar, index) =>
         bar.classList.toggle("is-filled", index < snapshot.breaches),
       );
-      breachBars.setAttribute("aria-label", `${snapshot.breaches} / ${snapshot.maxBreaches}`);
+      // role="img" lets screen readers announce the bars as one picture with this label.
+      breachBars.setAttribute("role", "img");
+      breachBars.setAttribute(
+        "aria-label",
+        `${text.hud.breachLabel}: ${snapshot.breaches} of ${snapshot.maxBreaches}`,
+      );
 
       setText(xpValue, String(snapshot.xp));
 
@@ -228,6 +235,10 @@ export function createHud(uiRoot: HTMLElement): Hud {
       objective.classList.remove("is-flashing");
       void objective.offsetWidth;
       objective.classList.add("is-flashing");
+    },
+
+    setObjectivePulse(on: boolean): void {
+      objective.classList.toggle("is-nudging", on);
     },
 
     toggleProgress(): void {

@@ -30,6 +30,14 @@ function resolveNext(next: string, previousNodeId: string | null): string | null
  * Routes never visit the same node twice, so "@back" loops (dialer → cancel) end the route.
  */
 export function listPaths(scenario: ScenarioDef): ScenarioPath[] {
+  return scenario.startNode ? listPathsFrom(scenario, scenario.startNode) : [];
+}
+
+/**
+ * Lists every route that starts at a given node, e.g. the retries after an unsafe
+ * choice, which start again at the node where that choice was made.
+ */
+export function listPathsFrom(scenario: ScenarioDef, startNodeId: string): ScenarioPath[] {
   const nodes = scenario.nodes ?? {};
   const paths: ScenarioPath[] = [];
 
@@ -66,9 +74,7 @@ export function listPaths(scenario: ScenarioDef): ScenarioPath[] {
     }
   }
 
-  if (scenario.startNode) {
-    walk(scenario.startNode, null, [], []);
-  }
+  walk(startNodeId, null, [], []);
   return paths;
 }
 
