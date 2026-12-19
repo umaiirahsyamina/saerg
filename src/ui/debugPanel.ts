@@ -11,8 +11,9 @@
  *   ?debug=1&do=lockdown,safe,unsafe,time:185
  *
  * Commands that change the game directly:
- *   lockdown · scenario:N (1–6) · safe · partly · unsafe · breach · hint
- *   time:SECONDS · code · state:NAME · reset
+ *   lockdown · scenario:N (1–6, counted over both days: 4–6 are Day 2) · safe · partly
+ *   unsafe · breach · hint · time:SECONDS · code (types the day's code) · state:NAME
+ *   endseq (skip the exit/failure scene) · nextday (Day 1 complete → Day 2) · reset
  * Commands that play a scenario the way a player would:
  *   interact           open the current scenario (like pressing E on its object)
  *   use:OBJECT         press E on any object by its id in assets.json, e.g. use:itDropBox
@@ -108,7 +109,7 @@ export function createDebugPanel(
     }
     game.resolveOutcome(outcome);
     if (game.state !== "LOCKDOWN") {
-      return; // the third breach or the time penalty ended the game
+      return; // a full Breach Meter or the time penalty ended the day
     }
     if (currentPhase() === "CONSEQUENCE") {
       game.finishConsequence();
@@ -128,7 +129,7 @@ export function createDebugPanel(
 
   function enterExitCode(): void {
     if (!game.submitExitCode(game.scoring.exitCode)) {
-      console.info("[SAERG debug] Exit code refused: finish all six scenarios first.");
+      console.info("[SAERG debug] Exit code refused: finish the day's three scenarios first.");
     }
   }
 
@@ -271,6 +272,20 @@ export function createDebugPanel(
         return game.debugSetTimeLeft(Number(argument));
       case "code":
         return enterExitCode();
+      case "nextday":
+        // From the "Day 1 complete" screen to the Day 2 opening scene.
+        if (game.state === "DAY_BREAK") {
+          game.startNextDay();
+        }
+        return;
+      case "endseq":
+        // Skips the exit or failure sequence (to DAY_BREAK or ENDING).
+        if (game.state === "EXIT_SEQUENCE") {
+          game.finishExitSequence();
+        } else if (game.state === "FAILED") {
+          game.finishFailure();
+        }
+        return;
       case "state":
         if (GAME_STATES.includes(argument as GameStateName)) {
           game.debugJumpToState(argument as GameStateName);

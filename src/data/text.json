@@ -35,7 +35,7 @@
   "title": {
     "eyebrow": "Nexora Sdn Bhd · Security awareness",
     "title": "Day One at Nexora",
-    "tagline": "It is your first day as an intern. At 5:00 pm the office locks down. Pass six security checks to earn the exit code.",
+    "tagline": "Your first days as an intern. Day 1: at 5:00 pm the office locks down. Day 2: a lunch-break drill in the pantry. Pass three security checks each day to earn the code.",
     "start": "Start security briefing",
     "howToPlay": "How to play"
   },
@@ -44,7 +44,7 @@
     "sections": [
       {
         "heading": "Goal",
-        "body": "The exit needs a 6-digit code. Each time you handle one of six attacks, the system releases one digit. Type the full code at your workstation to leave."
+        "body": "The game has two days with three attacks each. Each time you handle an attack, the system releases one digit of a 3-digit code. Day 1: type the code on the keypad by the office exit. Day 2: type it on your laptop in the pantry."
       },
       {
         "heading": "Three outcomes",
@@ -52,15 +52,15 @@
       },
       {
         "heading": "Lockdown timer",
-        "body": "You have 20:00. The timer stops while you read a debrief or pause the game. An unsafe choice costs 60 seconds. At 00:00 the lockdown fails."
+        "body": "Each day you have 10:00. The timer stops while you read a debrief or pause the game. An unsafe choice costs 60 seconds. At 00:00 that day's lockdown fails."
       },
       {
         "heading": "Breach Meter",
-        "body": "Every unsafe choice fills one of three slots. The third breach ends the game."
+        "body": "Every unsafe choice fills one of two slots. The second breach ends that day's lockdown. If Day 1 fails, you still go on to Day 2."
       },
       {
         "heading": "Hints",
-        "body": "You have 3 hints. Press H to highlight one warning sign you have not found yet. Each hint costs 30 seconds."
+        "body": "You have 2 hints each day. Press H to highlight one warning sign you have not found yet. Each hint costs 30 seconds."
       },
       {
         "heading": "Controls",
@@ -71,7 +71,9 @@
   "intro": {
     "time1": "4:55 pm",
     "time2": "5:00 pm",
-    "skip": "Skip"
+    "skip": "Skip",
+    "day2Time": "12:30 pm",
+    "day2Place": "Day 2 · Lunch break in the pantry"
   },
   "world": {
     "clickToLook": "Click to look around",
@@ -83,10 +85,10 @@
     "exitCodeLabel": "Exit code",
     "breachLabel": "Breach meter",
     "xpLabel": "XP",
-    "objective": "Objective {n} / {total}",
+    "objective": "Day {day} · Objective {n} / {total}",
     "tutorialObjectiveTitle": "Tutorial",
     "tutorialObjective": "Follow the steps at the top of the screen",
-    "exitCodeObjective": "Type the exit code on your workstation",
+    "exitCodeObjective": "Type the exit code on the keypad",
     "hintButton": "Hint · {n} left · −{cost} s",
     "hintKey": "H",
     "controls": "WASD move · Mouse look · E interact · I inspect · H hint · Tab progress · Esc pause",
@@ -97,13 +99,18 @@
     "badgeEarned": "Earned",
     "badgeLocked": "Not yet earned",
     "badgeMissed": "Missed",
-    "bonusBadgeNote": "Awarded when you escape"
+    "bonusBadgeNote": "Awarded when you escape",
+    "dayLabel": "Day {day} · {title}",
+    "exitCodeObjectiveDay2": "Type the door code on your laptop",
+    "exitCodeNotice": "Security radio: thanks, all of today's checks are done. Enter the exit code on the keypad by the exit door."
   },
   "pa": {
     "speaker": "PA",
-    "lockdown": "Security lockdown in effect. A breach is suspected. Staff must pass six security checks to release the exit code.",
-    "threeMinutes": "Three minutes remaining",
-    "lifted": "Lockdown lifted."
+    "lockdown": "Security lockdown in effect. A breach is suspected. Staff must pass three security checks to release the exit code.",
+    "threeMinutes": "Two minutes remaining",
+    "lifted": "Lockdown lifted.",
+    "day2Lockdown": "Follow-up security drill in effect. The pantry door is locked. Staff must pass three security checks to release the door code.",
+    "day2Warning": "IT reminder: attackers are targeting staff phones today."
   },
   "badges": {
     "cleanEscape": {
@@ -112,7 +119,7 @@
     },
     "speedEscaper": {
       "name": "Speed Escaper",
-      "how": "Escape with more than 8:00 left"
+      "how": "Escape with more than 4:00 left on both days"
     },
     "reporter": {
       "name": "Reporter",
@@ -167,10 +174,10 @@
   },
   "ending": {
     "summary": {
-      "clean": "All six checks passed with no breaches. The exit door is open.",
-      "escaped": "You released the exit code, but some attacks got through.",
-      "failedBreaches": "Three breaches. IT has taken over the lockdown.",
-      "failedTimeout": "The lockdown timer reached 00:00 before the exit code was complete."
+      "clean": "Both days, all six checks passed with no breaches.",
+      "escaped": "You got out on both days, but some attacks got through.",
+      "failedBreaches": "On at least one day the Breach Meter filled up and IT took over the lockdown.",
+      "failedTimeout": "On at least one day the timer reached 00:00 before the code was complete."
     },
     "timeUsed": "Time used",
     "xp": "XP",
@@ -188,7 +195,9 @@
     "noneMissed": "None. You found every red flag in the checks you reached.",
     "report": "Write the incident report",
     "continueReplay": "Continue",
-    "playVoicemail": "Play voicemail again"
+    "playVoicemail": "Play voicemail again",
+    "daysTitle": "Day by day",
+    "dayLine": "Day {day} · {title}: {result} · breaches: {breaches} · {xp} XP · {time}"
   },
   "quiz": {
     "progress": "Question {n} of {total}",
@@ -249,18 +258,20 @@
     "leave": "Step away"
   },
   "keypad": {
-    "title": "Exit release",
+    "title": "Pantry door release",
     "usernameLabel": "Username",
     "username": "intern",
     "passwordLabel": "Password",
     "loggingIn": "Logging in…",
-    "loggedIn": "Logged in. Enter the 6-digit exit code.",
+    "loggedIn": "Logged in. Enter the {n}-digit door code.",
     "codeLabel": "Exit code",
     "enter": "Enter",
     "clear": "Clear",
     "backspace": "Delete",
     "wrong": "Wrong code. Check the digits on your HUD and try again.",
-    "leave": "Step away"
+    "leave": "Step away",
+    "doorTitle": "Exit door keypad",
+    "doorReady": "Enter the {n}-digit exit code."
   },
   "tutorial": {
     "title": "Tutorial",
@@ -279,12 +290,12 @@
       {
         "target": "status",
         "title": "Lockdown timer and exit code",
-        "body": "You have 20:00. Each attack you handle releases one digit of the 6-digit exit code."
+        "body": "You have 10:00 today. Each attack you handle releases one digit of today's 3-digit exit code."
       },
       {
         "target": "breach",
         "title": "Breach Meter and XP",
-        "body": "Falling for an attack fills one of three slots and costs 60 seconds. The third breach ends the game."
+        "body": "Falling for an attack fills one of two slots and costs 60 seconds. The second breach ends the day's lockdown."
       },
       {
         "target": "objective",
@@ -300,5 +311,27 @@
   },
   "exit": {
     "walking": "The exit door unlocks."
+  },
+  "dayBreak": {
+    "eyebrow": "End of Day {day}",
+    "titles": {
+      "clean": "Day {day} complete",
+      "escaped": "Day {day} complete",
+      "failed": "Day {day}: lockdown failed",
+      "quit": "Day {day} ended"
+    },
+    "summary": {
+      "clean": "You passed all three checks with no breaches.",
+      "escaped": "You released the code, but some attacks got through.",
+      "failedBreaches": "The Breach Meter filled up, so IT took over the lockdown.",
+      "failedTimeout": "The timer reached 00:00 before the code was complete."
+    },
+    "timeUsed": "Time used",
+    "xp": "XP today",
+    "breaches": "Breaches today",
+    "breachedTitle": "Attacks that got through today",
+    "nextTitle": "Tomorrow: Day {day}",
+    "next": "The next day, you take your lunch and laptop to the staff pantry. IT is running a follow-up drill. The timer, Breach Meter and hints start fresh; your XP and badges carry over.",
+    "continue": "Continue to Day {day}"
   }
 }

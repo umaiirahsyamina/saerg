@@ -1,9 +1,10 @@
 /**
- * exitKeypad.ts — the last step of the game (CLAUDE.md Section 8.7, "Then"):
+ * exitKeypad.ts — the last step of each day:
  *
- *   1. the password types itself in as masked dots (the player never types one),
- *   2. the player enters the 6-digit exit code on a keypad (the earned digits
- *      are shown on the HUD),
+ *   Day 1: the keypad by the office exit door: the player types the 3-digit code.
+ *   Day 2: the pantry laptop (CLAUDE.md Section 8.7, "Then"):
+ *     1. the password types itself in as masked dots (the player never types one),
+ *     2. the player enters the 3-digit door code (the earned digits are on the HUD),
  *   3. a wrong code shakes the field and can be retried,
  *   4. the correct code starts the exit sequence.
  *
@@ -11,11 +12,16 @@
  * (0–9, Backspace, Enter).
  */
 import text from "../data/text.json";
-import { el } from "./dom";
+import { el, fill } from "./dom";
 
 export interface ExitKeypadOptions {
-  /** Number of digits in the code (6). */
+  /** Number of digits in the code (3). */
   length: number;
+  /**
+   * true: a laptop login screen (username, then the password types itself in).
+   * false: a plain door keypad that is ready at once.
+   */
+  login: boolean;
   /** Checks a code. Returns true if it was correct (the game then moves on). */
   submit: (code: string) => boolean;
   /** Called when the player clicks "Step away". */
@@ -39,7 +45,7 @@ export function showExitKeypad(parent: HTMLElement, options: ExitKeypadOptions):
   backdrop.append(panel);
 
   const copy = text.keypad;
-  const heading = el("h2", "", copy.title);
+  const heading = el("h2", "", options.login ? copy.title : copy.doorTitle);
   heading.id = "keypad-title";
   heading.tabIndex = -1;
 
@@ -50,7 +56,11 @@ export function showExitKeypad(parent: HTMLElement, options: ExitKeypadOptions):
     return element;
   };
   const password = el("span", "login-value keypad-password");
-  const status = el("p", "keypad-status", copy.loggingIn);
+  const status = el(
+    "p",
+    "keypad-status",
+    options.login ? copy.loggingIn : fill(copy.doorReady, { n: options.length }),
+  );
   status.setAttribute("role", "status");
 
   // ------------------------------------------------------------ code display
@@ -122,30 +132,36 @@ export function showExitKeypad(parent: HTMLElement, options: ExitKeypadOptions):
   leave.addEventListener("click", () => options.onLeave());
 
   const username = el("span", "login-value", copy.username);
-  panel.append(
-    heading,
-    row(copy.usernameLabel, username),
-    row(copy.passwordLabel, password),
-    status,
-    display,
-    keys,
-    leave,
-  );
+  if (options.login) {
+    panel.append(heading, row(copy.usernameLabel, username), row(copy.passwordLabel, password));
+  } else {
+    panel.append(heading);
+  }
+  panel.append(status, display, keys, leave);
   render();
+
+  function unlockKeys(): void {
+    ready = true;
+    keyButtons.forEach((button) => (button.disabled = false));
+    keyButtons[0]?.focus();
+  }
 
   // ------------------------------------------- the password types itself in
   let dots = 0;
-  const typing = window.setInterval(() => {
-    dots += 1;
-    password.textContent = "•".repeat(dots);
-    if (dots >= PASSWORD_DOTS) {
-      window.clearInterval(typing);
-      ready = true;
-      status.textContent = copy.loggedIn;
-      keyButtons.forEach((button) => (button.disabled = false));
-      keyButtons[0]?.focus();
-    }
-  }, DOT_INTERVAL_MS);
+  const typing = options.login
+    ? window.setInterval(() => {
+        dots += 1;
+        password.textContent = "•".repeat(dots);
+        if (dots >= PASSWORD_DOTS) {
+          window.clearInterval(typing);
+          status.textContent = fill(copy.loggedIn, { n: options.length });
+          unlockKeys();
+        }
+      }, DOT_INTERVAL_MS)
+    : 0;
+  if (!options.login) {
+    unlockKeys();
+  }
 
   // --------------------------------------------------------------- keyboard
   function onKey(event: KeyboardEvent): void {

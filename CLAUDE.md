@@ -87,7 +87,7 @@ My models are `.glb` files in `public/assets/models/`. **Before writing any scen
 | `secureDoor`, `badgeReader`, `wallPhone` | Server-room door, its reader, the security phone |
 | `itDropBox` | IT drop box beside the secure door |
 | `exitDoor`, `exitKeypad`, `lockdownLight` | Exit door, keypad, red light |
-| `posterFrame` | A frame on an office wall for the 997 poster texture (there is no pantry) |
+| `posterFrame` | A frame on an office wall for the 997 poster texture (the pantry is the separate Day 2 room, Section 6A) |
 | `npcAina`, `npcCourier`, `npcDaniel` | Rigged characters (idle, walk, talk animations if available) |
 
 **NPCs:** for each NPC `.glb`, list its animation groups and map them to `idle`, `walk` and `talk` in `assets.json`. If an animation is missing, use idle and tell me.
@@ -176,6 +176,36 @@ WASD move · mouse look (pointer lock) · **E** or left click interact · **I** 
 - Centre: crosshair, which becomes a hand over interactables. An interact prompt appears beside the object ("E · Pick up USB drive").
 - Bottom right: hint button ("Hint · 2 left · −30 s").
 - Bottom left: controls strip.
+
+---
+
+## 6A. Two days (added in M9, at my supervisor's request — replaces the single lockdown above)
+
+The game is now played over **two days of three scenarios each**. The scenario content in Section 8.2–8.7 is unchanged except where listed here. Where this section and Sections 6–8 disagree, **this section wins**.
+
+| Day | Place | # | Scenario | Location object | Digit | Code typed at |
+|---|---|---|---|---|---|---|
+| 1 · Lockdown (5:00 pm) | Office | 1 | Phishing | `laptop` | 4 | `exitKeypad` by the exit door: **4 9 3** |
+| | | 2 | Baiting | `usbDrive` | 9 | |
+| | | 3 | Tailgating | `badgeReader` | 3 | |
+| 2 · Lunch break (12:30 pm, next day) | Pantry | 1 | Smishing | `pantryPhone` | 7 | `pantryLaptop` after logging in: **7 1 6** |
+| | | 2 | Vishing | `pantryPhone` | 1 | |
+| | | 3 | Shoulder surfing | `pantryLaptop` | 6 | |
+
+**Rules per day** (`src/core/rules.ts`): timer **10:00** (red under **2:00**, PA "Two minutes remaining"), Breach Meter **2** slots, **2** hints, each day's timer, Breach Meter, hints and code start fresh. **XP and badges add up** over both days (max XP still 600, still 9 badges).
+
+**Flow:** `… TUTORIAL → LOCKDOWN (Day 1) → EXIT_SEQUENCE → DAY_BREAK → DAY_INTRO → LOCKDOWN (Day 2) → EXIT_SEQUENCE → ENDING …`
+- A failed Day 1 (Breach Meter full or 00:00) goes `FAILED → DAY_BREAK` and **still continues to Day 2**, so every participant meets all six attacks (keeps the pre/post quiz comparison fair).
+- `DAY_BREAK`: "Day 1 complete" (or "Day 1: lockdown failed") screen with the day's time, XP, breaches and breached attacks, then **Continue to Day 2**.
+- `DAY_INTRO`: about 10 s, Skip button. The player sits on a stool at the pantry breakfast bar; the lights turn red; PA subtitles: "Follow-up security drill in effect. The pantry door is locked…" and "IT reminder: attackers are targeting staff phones today." No new voice recordings.
+- Day 1 ends at the exit keypad (the security radio says where); Day 2 ends on the laptop that the shoulder-surfing scenario already opened.
+- Clue changes: phishing → printer ("attackers may also leave things around the office tonight…"); tailgating has no clue (last of Day 1); vishing → Daniel walks into the pantry.
+
+**Endings over both days:** Clean Escape = both days escaped with 0 breaches. Escaped = both days escaped, some breaches. Lockdown Failed = **either** day failed. Speed Escaper = more than **4:00** left on **both** days. Reporter = safe first try in all 6. Aina's voicemail plays after Day 2. The ending screen adds one line per day.
+
+**World:** the pantry (`pantry.glb`, compressed from 86.7 MB to 9.6 MB; original kept in `assets-source/`) is a separate room at x = 20 m (`"area": "pantry"` in `assets.json`). It was modelled in decimetres and is missing its north and east walls and its ceiling, so `panel` boxes add them, and invisible `panel` blockers replace its collisions. Only the area the player is in is switched on (`src/world/areas.ts`).
+
+**Analytics:** new event `day_end` (day, ending, timeUsed, xp, breaches) when each day ends; `game_end` once at the very end. `breach.breachCount` is per day.
 
 ---
 
@@ -572,6 +602,7 @@ Do one at a time. Each ends with:
 | M6 | Audio + subtitles: AudioManager, `voice.json`, subtitle cards, SFX hooks, settings volumes | Every voice ID in Section 10 plays with the right subtitle |
 | M7 | Analytics client + server, local fallback, CSV export, README for running the server | Events from one playthrough appear in the CSV |
 | M8 | Polish: performance pass (meet Section 2 targets, report fps and bundle size), idle nudges, edge cases (8.9), accessibility check, browser test on Chrome/Edge/Firefox | I sign off |
+| M9 | Two days (Section 6A): days in `scenarios.json`, per-day timer/Breach Meter/hints/code, DAY_BREAK screen and DAY_INTRO scene, pantry room for Day 2, `day_end` event, tests and `docs/TEST_PLAN.md` updated | A full playthrough of both days from consent to thanks works |
 
 **Final test (end of M8):** write `docs/TEST_PLAN.md` listing every path through every scenario (safe, partly, unsafe, retry) with the expected digit, XP, breach and event log. Then confirm each path works via the debug panel.
 

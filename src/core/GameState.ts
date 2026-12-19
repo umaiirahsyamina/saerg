@@ -1,9 +1,10 @@
 /**
  * GameState.ts — the explicit state machine from CLAUDE.md Section 8.
  *
- *   BOOT → CONSENT → TITLE → PRE_QUIZ → INTRO → TUTORIAL → LOCKDOWN → EXIT_SEQUENCE
+ *   BOOT → CONSENT → TITLE → PRE_QUIZ → INTRO → TUTORIAL → LOCKDOWN (Day 1) → EXIT_SEQUENCE
+ *        → DAY_BREAK → DAY_INTRO → LOCKDOWN (Day 2) → EXIT_SEQUENCE
  *        → ENDING → POST_QUIZ → FEEDBACK → THANKS
- *   LOCKDOWN (3rd breach or 00:00) → FAILED → ENDING
+ *   LOCKDOWN (Breach Meter full or 00:00) → FAILED → DAY_BREAK (after Day 1) or ENDING (after Day 2)
  *   Replay: THANKS → INTRO, and later ENDING → THANKS (consent and quizzes are skipped)
  *   Quit from the pause menu: any 3D state → THANKS
  *
@@ -11,7 +12,7 @@
  *
  *   EXPLORE → INTERACT → (CONSEQUENCE) → DEBRIEF → CLUE → next scenario's EXPLORE
  *                              unsafe: DEBRIEF → INTERACT again (retry)
- *              after the last scenario: DEBRIEF → EXIT_CODE (typing the 6 digits)
+ *              after the day's last scenario: DEBRIEF → EXIT_CODE (typing the day's code)
  *
  * A "state machine" simply means: the game is always in exactly one state, and
  * only the moves listed below are allowed. An illegal move throws an error, so
@@ -27,6 +28,8 @@ export const GAME_STATES = [
   "LOCKDOWN",
   "EXIT_SEQUENCE",
   "FAILED",
+  "DAY_BREAK",
+  "DAY_INTRO",
   "ENDING",
   "POST_QUIZ",
   "FEEDBACK",
@@ -53,8 +56,11 @@ const STATE_MOVES: Record<GameStateName, GameStateName[]> = {
   INTRO: ["TUTORIAL", "THANKS"],
   TUTORIAL: ["LOCKDOWN", "THANKS"],
   LOCKDOWN: ["EXIT_SEQUENCE", "FAILED", "THANKS"],
-  EXIT_SEQUENCE: ["ENDING", "THANKS"],
-  FAILED: ["ENDING"],
+  EXIT_SEQUENCE: ["ENDING", "DAY_BREAK", "THANKS"],
+  FAILED: ["ENDING", "DAY_BREAK"],
+  // Between the days: the "Day 1 complete" screen, then the short Day 2 opening scene.
+  DAY_BREAK: ["DAY_INTRO", "THANKS"],
+  DAY_INTRO: ["LOCKDOWN", "THANKS"],
   ENDING: ["POST_QUIZ", "THANKS"],
   POST_QUIZ: ["FEEDBACK"],
   FEEDBACK: ["THANKS"],
@@ -76,6 +82,7 @@ const PHASE_MOVES: Record<LockdownPhase, LockdownPhase[]> = {
 export const PLAYABLE_STATES: readonly GameStateName[] = [
   "INTRO",
   "TUTORIAL",
+  "DAY_INTRO",
   "LOCKDOWN",
   "EXIT_SEQUENCE",
 ];
@@ -85,13 +92,18 @@ export class GameStateMachine {
   private currentPhase: LockdownPhase = "EXPLORE";
   private index = 0;
 
-  constructor(private readonly scenarioCount: number) {}
+  constructor(private scenarioCount: number) {}
+
+  /** Each day has its own number of scenarios. Set when a new day begins. */
+  setScenarioCount(count: number): void {
+    this.scenarioCount = count;
+  }
 
   get current(): GameStateName {
     return this.state;
   }
 
-  /** Index of the current scenario, 0 to 5. Only meaningful in LOCKDOWN. */
+  /** Index of the current scenario within the current day (0, 1, 2). Only meaningful in LOCKDOWN. */
   get scenarioIndex(): number {
     return this.index;
   }

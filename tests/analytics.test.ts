@@ -273,7 +273,7 @@ describe("connectAnalytics", () => {
       "choice_made",
       "reported",
     ]);
-    expect(play.client.visitEvents[2]).toMatchObject({ scenarioId: "phishing", timeLeft: 1200 });
+    expect(play.client.visitEvents[2]).toMatchObject({ scenarioId: "phishing", timeLeft: 600 });
     expect(play.client.visitEvents[5]).toMatchObject({
       scenarioId: "phishing",
       nodeId: "email",
@@ -316,6 +316,30 @@ describe("connectAnalytics", () => {
       badges: [],
       breaches: 0,
     });
+  });
+
+  it("records day_end when a day's lockdown ends, before game_end", () => {
+    const play = connectedGame();
+    playToLockdown(play);
+    const { game } = play;
+    game.tick(100);
+    game.debugAddBreach();
+    game.debugAddBreach(); // Day 1 fails: the Breach Meter is full
+    expect(play.client.visitEvents.at(-1)).toMatchObject({
+      event: "day_end",
+      day: 1,
+      ending: "failed",
+      timeUsed: 100,
+      breaches: 2,
+    });
+    expect(play.names()).not.toContain("game_end"); // Day 2 is still to come
+    game.finishFailure();
+    game.startNextDay();
+    game.startLockdown();
+    game.tick(600); // Day 2 runs out of time: the game ends
+    expect(play.names().slice(-2)).toEqual(["day_end", "game_end"]);
+    expect(play.client.visitEvents.at(-2)).toMatchObject({ day: 2, ending: "failed" });
+    expect(play.client.visitEvents.at(-1)).toMatchObject({ ending: "failed", breaches: 2 });
   });
 
   it("records the post-quiz and the survey, then a replay marked as a replay", () => {

@@ -1,13 +1,13 @@
 /**
- * hooks/shoulderSurfing.ts — Scenario 6: Daniel behind the player's chair
- * (CLAUDE.md Section 8.7).
+ * hooks/shoulderSurfing.ts — Day 2, scenario 3: Daniel behind the player at the
+ * pantry's breakfast bar (CLAUDE.md Section 8.7).
  *
- *   - Daniel walks up and stands close behind the player's workstation,
+ *   - Daniel comes in through the pantry door and stands close behind the player's stool,
  *   - a short CAMERA CUT shows the screen from his eye line: what he can see,
  *   - "Step back": he moves away; "Type anyway": he has what he came for and leaves.
  *
- * The office model has no window, so the "reflection in the window" from the
- * specification is not shown; the cut shows his line of sight only.
+ * The pantry has no window behind the bar, so the "reflection in the window" from
+ * the specification is not shown; the cut shows his line of sight only.
  */
 import { FreeCamera } from "@babylonjs/core/Cameras/freeCamera";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -15,22 +15,23 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { World } from "../../world/createWorld";
 import type { ScenarioHook } from "./index";
 
-/** Floor points [x, z] in room coordinates (see assets.json). */
-const START: [number, number] = [0, -3.3]; // by the exit door, at the end of the corridor
-/** Up the corridor between the desk pods to just behind the player's chair. */
+/** Floor points [x, z] in world coordinates (the pantry is around x = 20, see assets.json). */
+const START: [number, number] = [22.6, 1.2]; // by the fridge-side corner, as if from the coffee machine
+/** Across the pantry to just behind the player's stool at the breakfast bar. */
 const TO_THE_CHAIR: [number, number][] = [
-  [0, -1.5],
-  [-0.25, 0.5],
+  [21.9, -0.3],
+  [21.45, -1.15],
 ];
-const STEPPED_BACK: [number, number] = [0.15, 1.7];
+const STEPPED_BACK: [number, number] = [22.3, 0.2];
 const AWAY: [number, number][] = [
-  [0, -1.5],
-  [0.4, -3.3],
+  [21.9, -0.9],
+  [21.5, -1.95], // out through the pantry door
 ];
-/** The player's monitor, which Daniel looks at. */
-const MONITOR = new Vector3(-1.66, 1.08, 0.48);
-/** Daniel's eye position when he stands behind the chair. */
-const DANIEL_EYES = new Vector3(-0.25, 1.66, 0.5);
+/** The laptop screen on the bar, which Daniel looks at. */
+const MONITOR = new Vector3(20.15, 1.0, -1.6);
+/** Daniel's eye position when he stands behind the stool. */
+// (A little in front of where he stands, so the camera is not inside his own head.)
+const DANIEL_EYES = new Vector3(21.15, 1.62, -1.26);
 
 const WALK_SPEED = 1.4;
 
@@ -62,7 +63,7 @@ export function createShoulderSurfingHook(world: World): ScenarioHook {
       case "node":
         if (event.nodeId === "arrive") {
           daniel.setVisible(true);
-          daniel.placeAt(START[0], START[1], 200);
+          daniel.placeAt(START[0], START[1], 200); // facing the bar
           void daniel
             .walkTo(TO_THE_CHAIR, WALK_SPEED)
             .then(() => daniel.faceTowards(MONITOR.x, MONITOR.z));

@@ -27,7 +27,9 @@ import {
   createAirConditioner,
   createBoard,
   createExtinguisher,
+  createLaptop,
   createMarker,
+  createPanel,
   createPhone,
   createPlaceholderBox,
   createPoster,
@@ -151,6 +153,14 @@ function placeModel(def: ObjectDef, library: ModelLibrary, scene: Scene): Placed
   }
   applyPlacement(holder, def);
 
+  if (def.doubleSided) {
+    for (const mesh of meshes) {
+      if (mesh.material) {
+        mesh.material.backFaceCulling = false;
+      }
+    }
+  }
+
   return { id: def.id, def, root: holder, meshes, animationGroups: copy.animationGroups };
 }
 
@@ -172,6 +182,10 @@ function placeBuiltin(def: ObjectDef, assets: AssetsFile, scene: Scene): PlacedO
     );
   } else if (def.builtin === "aircon") {
     holder = createAirConditioner(def.id, scene);
+  } else if (def.builtin === "laptop") {
+    holder = createLaptop(def.id, scene);
+  } else if (def.builtin === "panel") {
+    holder = createPanel(def.id, def.panelSize ?? [1, 1, 1], def.color, scene);
   } else if (def.builtin === "extinguisher") {
     holder = createExtinguisher(def.id, scene);
   } else if (def.builtin === "poster") {

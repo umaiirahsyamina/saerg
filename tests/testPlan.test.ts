@@ -20,6 +20,16 @@ import { listPaths, listPathsFrom, type ScenarioPath } from "../src/scenarios/tr
 import type { ScenarioDef } from "../src/scenarios/types";
 import { SCENARIO_DEFS, startScenario } from "./scenarioFakes";
 
+/** All scenarios in play order: Day 1 (1–3), then Day 2 (4–6). */
+const PLAY_ORDER = [...SCENARIO_DEFS].sort(
+  (a, b) => (a.day ?? 1) - (b.day ?? 1) || a.order - b.order,
+);
+/** 1–6: the scenario's place in the whole game (what the debug command scenario:N uses). */
+const gameNumber = (scenario: ScenarioDef): number => PLAY_ORDER.indexOf(scenario) + 1;
+/** Scenarios on the same day as this one. */
+const dayLength = (scenario: ScenarioDef): number =>
+  SCENARIO_DEFS.filter((entry) => (entry.day ?? 1) === (scenario.day ?? 1)).length;
+
 /** Address of the game while `npm run dev` is running. */
 const DEV_URL = "http://localhost:5173/";
 
@@ -77,7 +87,7 @@ async function play(scenario: ScenarioDef, path: ScenarioPath, retry?: ScenarioP
 
 /** Debug-panel commands that play the same route in the browser. */
 function commandsFor(scenario: ScenarioDef, path: ScenarioPath, retry?: ScenarioPath): string[] {
-  const commands = ["consent:TEST01", `scenario:${scenario.order}`, "interact"];
+  const commands = ["consent:TEST01", `scenario:${gameNumber(scenario)}`, "interact"];
   commands.push(...path.optionIds.map((id) => `option:${id}`));
   if (path.outcome === "unsafe") {
     commands.push("click:.consequence .menu-button", "click:.debrief .menu-button");
@@ -101,9 +111,12 @@ function expectedXp(outcome: Outcome, isRetry: boolean): number {
 
 /** What the game should show after a route that released the digit. */
 function thenAfterDigit(scenario: ScenarioDef): string {
-  return scenario.order === SCENARIO_DEFS.length
-    ? "Exit keypad opens"
-    : `Clue; objective ${scenario.order + 1} / ${SCENARIO_DEFS.length}`;
+  if (scenario.order === dayLength(scenario)) {
+    return scenario.day === 2
+      ? "Door code keypad opens on the laptop"
+      : "Go to the exit keypad (it glows)";
+  }
+  return `Clue; Day ${scenario.day ?? 1} objective ${scenario.order + 1} / ${dayLength(scenario)}`;
 }
 
 /** Builds and checks every row of one scenario. */
@@ -118,7 +131,7 @@ async function rowsFor(scenario: ScenarioDef): Promise<Row[]> {
     expect(first.digit).toBe(isUnsafe ? null : scenario.digit);
     if (isUnsafe) {
       expect(first.phase).toBe("INTERACT");
-      expect(first.scenarioIndex).toBe(scenario.order - 1);
+      expect(first.scenarioIndex).toBe(scenario.order - 1); // position within its day
     }
     rows.push({
       label: describePath(scenario, path),
@@ -183,8 +196,9 @@ function markdownFor(sections: { scenario: ScenarioDef; rows: Row[] }[]): string
     "**How to check a route in the browser.** Start `npm run dev`, then open the route's **Run** link.",
     "The debug panel plays the route automatically (20× faster, silent). At the end it records the",
     "game's state; the panel's readout and the HUD show the digit, XP and Breach Meter.",
-    "Each link starts the scenario with the earlier digits already granted (0 XP for them), so the",
-    "XP shown is for this scenario only.",
+    "Each link starts the scenario with the earlier digits of its day already granted (0 XP for",
+    "them), so the XP shown is for this scenario only. Day 1 is played in the office (scenarios 1–3,",
+    "code 4 9 3); Day 2 in the pantry (scenarios 4–6, code 7 1 6).",
     "",
     "Legend: **XP** and **Breach** are the totals after the route. *Events logged* are the",
     "analytics events from Section 11 (every event also carries sessionId, participantCode, ts,",
@@ -193,8 +207,9 @@ function markdownFor(sections: { scenario: ScenarioDef; rows: Row[] }[]): string
   ];
 
   for (const { scenario, rows } of sections) {
+    const number = gameNumber(scenario);
     lines.push(
-      `## ${scenario.order}. ${scenario.title} (digit ${scenario.digit}, badge "${scenario.badge}")`,
+      `## ${number}. ${scenario.title} (Day ${scenario.day ?? 1}, digit ${scenario.digit}, badge "${scenario.badge}")`,
       "",
       "| # | Choices | Result | Digit | XP | Breach | Then | Events logged | Run |",
       "| - | ------- | ------ | ----- | -- | ------ | ---- | ------------- | --- |",
@@ -205,7 +220,7 @@ function markdownFor(sections: { scenario: ScenarioDef; rows: Row[] }[]): string
         : OUTCOME_WORDS[row.outcome];
       const link = `${DEV_URL}?debug=1&fast=1&do=${encodeURIComponent(row.commands.join(","))}`;
       lines.push(
-        `| ${scenario.order}.${index + 1} | ${row.label} | ${result} | ${row.digit ?? "—"} | ${row.xp} | ` +
+        `| ${number}.${index + 1} | ${row.label} | ${result} | ${row.digit ?? "—"} | ${row.xp} | ` +
           `${row.breaches} | ${row.then} | ${row.events.join(" → ")} | [Run](${link}) |`,
       );
     });
@@ -218,20 +233,22 @@ function markdownFor(sections: { scenario: ScenarioDef; rows: Row[] }[]): string
     "| Check | How | Expected |",
     "| ----- | --- | -------- |",
     '| Badge only on a safe first try | Any "Safe" row above, then press Tab | The scenario\'s badge shows as earned; never after a retry |',
-    "| Third breach ends the game | Debug panel: Start lockdown, then Unsafe three times | Breach Meter full, Lockdown Failed ending, AIN_06 voicemail |",
-    "| Timer reaches 00:00 | Debug panel: Start lockdown, then 0:10 and wait | Lockdown Failed ending |",
-    '| Timer warning | Debug panel: 3:05 and wait | At 3:00 a chime and "PA Three minutes remaining"; under 3:00 the timer is red and pulses |',
+    '| Second breach ends the day | Debug panel: Start lockdown, then Unsafe twice | Breach Meter full; "Day 1: lockdown failed" screen, then Day 2 as normal |',
+    "| Day 2 failure ends the game | Debug panel: scenario:4, then Unsafe twice | Lockdown Failed ending, AIN_06 voicemail |",
+    "| Timer reaches 00:00 | Debug panel: Start lockdown, then 0:10 and wait | Day 1 lockdown failed screen (on Day 2: Lockdown Failed ending) |",
+    '| Timer warning | Debug panel: Set timer to 125 and wait | At 2:00 a chime and "PA Two minutes remaining"; under 2:00 the timer is red and pulses |',
     "| Unsafe costs 60 s | Any Unsafe row | The timer drops by 60 s; it is stopped during the consequence and debrief |",
-    "| Hints | Press H during a scenario, three times | Each costs 30 s and outlines a red flag not yet found; the button is greyed out at 0 |",
+    "| Hints | Press H during a scenario, twice | Each costs 30 s and outlines a red flag not yet found; the button is greyed out at 0; Day 2 starts with 2 again |",
     '| Fixed order | During scenario 1, press E on the USB drive | "Not now. Finish your current check first." and the objective card flashes |',
     "| Idle nudge | Start the lockdown and do nothing for 60 s | The objective card pulses and the laptop glows until you act |",
-    "| Clean Escape | Choose the safe option in every scenario, then enter 471936 | 600 XP, all 9 badges if finished with more than 8:00 left, AIN_04 |",
-    "| Escaped | One unsafe choice, everything else safe, then enter 471936 | Escaped ending, the breached scenario listed, AIN_05 |",
-    "| Wrong exit code | Enter 000000 on the keypad | The code field shakes; the keypad stays open |",
+    "| Day break | Finish Day 1 (any route), enter 493 at the exit keypad | Exit scene, then the Day 1 complete screen; Continue plays the pantry opening scene |",
+    "| Clean Escape | Safe in every scenario; 493 on Day 1, 716 on Day 2 | 600 XP, all 9 badges if more than 4:00 was left on both days, AIN_04 |",
+    "| Escaped | One unsafe choice, everything else safe, both codes | Escaped ending, the breached scenario listed, AIN_05 |",
+    "| Wrong exit code | Enter 000 on the keypad | The code field shakes; the keypad stays open |",
     "| Pause | Press Esc during the lockdown | Timer, speech and sounds stop; Resume continues |",
     '| Quit | Pause → Quit → Yes, quit | THANKS screen; `game_end` logged with ending "quit" |',
     "| Tab hidden | Switch to another tab during the lockdown | The pause menu is open on return; no time was lost |",
-    "| Replay | THANKS → Play again | Intro, no consent or quizzes, USB drive back on the floor; `replay_start` logged |",
+    "| Replay | THANKS → Play again | Intro in the office on Day 1, no consent or quizzes, USB drive back on the floor; `replay_start` logged |",
     "| Tab closed | Close the tab mid-game with the server running | Events up to then reach the server; the session's `session_complete` is false |",
     "| No WebGL | Open the game with hardware acceleration switched off in the browser settings | A message asking for a recent Chrome, Edge or Firefox |",
     "",
@@ -242,7 +259,7 @@ function markdownFor(sections: { scenario: ScenarioDef; rows: Row[] }[]): string
 describe("docs/TEST_PLAN.md", () => {
   it("lists every route through every scenario, checked against the rules", async () => {
     const sections = [];
-    for (const scenario of [...SCENARIO_DEFS].sort((a, b) => a.order - b.order)) {
+    for (const scenario of PLAY_ORDER) {
       sections.push({ scenario, rows: await rowsFor(scenario) });
     }
     // Every scenario offers at least one safe, one partly safe and one unsafe route.

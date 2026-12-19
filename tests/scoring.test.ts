@@ -4,6 +4,10 @@ import { BONUS_BADGES, RULES } from "../src/core/rules";
 import { bonusBadges, determineEnding, Scoring } from "../src/core/Scoring";
 import { IDS, SCENARIOS } from "./helpers";
 
+/**
+ * A score sheet over all six scenarios. In the game each day has its own sheet
+ * of three (see game.test.ts), but the rules of a sheet do not depend on its size.
+ */
 function makeScoring(): Scoring {
   return new Scoring(SCENARIOS, RULES);
 }
@@ -100,15 +104,17 @@ describe("Scoring: totals", () => {
     expect(scoring.isPerfectReporter).toBe(true);
   });
 
-  it("releases the exit code 4 7 1 9 3 6 in order", () => {
+  it("releases the digits in play order: 4 9 3 (Day 1), 7 1 6 (Day 2)", () => {
     const scoring = makeScoring();
     expect(scoring.digits).toEqual([null, null, null, null, null, null]);
     scoring.applyOutcome("phishing", "safe");
     scoring.applyOutcome("smishing", "partly");
-    expect(scoring.digits).toEqual([4, 7, null, null, null, null]);
-    IDS.slice(2).forEach((id) => scoring.applyOutcome(id, "safe"));
-    expect(scoring.digits).toEqual([4, 7, 1, 9, 3, 6]);
-    expect(scoring.exitCode).toBe("471936");
+    expect(scoring.digits).toEqual([4, null, null, 7, null, null]);
+    IDS.filter((id) => id !== "phishing" && id !== "smishing").forEach((id) =>
+      scoring.applyOutcome(id, "safe"),
+    );
+    expect(scoring.digits).toEqual([4, 9, 3, 7, 1, 6]);
+    expect(scoring.exitCode).toBe("493716");
     expect(scoring.allDigitsEarned).toBe(true);
   });
 
@@ -122,13 +128,12 @@ describe("Scoring: totals", () => {
 });
 
 describe("Scoring: Breach Meter", () => {
-  it("the third breach is game over", () => {
+  it("the second breach fills the Breach Meter (2 slots per day)", () => {
     const scoring = makeScoring();
     expect(scoring.applyOutcome("phishing", "unsafe").gameOver).toBe(false);
-    expect(scoring.applyOutcome("phishing", "unsafe").gameOver).toBe(false);
-    const third = scoring.applyOutcome("phishing", "unsafe");
-    expect(third.gameOver).toBe(true);
-    expect(third.breachCount).toBe(3);
+    const second = scoring.applyOutcome("phishing", "unsafe");
+    expect(second.gameOver).toBe(true);
+    expect(second.breachCount).toBe(2);
     expect(scoring.isBreachedOut).toBe(true);
   });
 });
@@ -169,7 +174,7 @@ describe("Scoring: red flags and hints", () => {
     expect(hint).toEqual({
       scenarioId: "phishing",
       flagId: "phishing-greeting",
-      hintsLeft: 2,
+      hintsLeft: 1,
       timePenalty: 30,
     });
   });
@@ -182,20 +187,20 @@ describe("Scoring: red flags and hints", () => {
     expect(second?.flagId).toBe("phishing-greeting");
   });
 
-  it("allows only 3 hints per game", () => {
+  it("allows only 2 hints per sheet (per day)", () => {
     const scoring = makeScoring();
     scoring.useHint("phishing");
-    scoring.useHint("phishing");
-    scoring.useHint("smishing");
+    scoring.useHint("baiting");
     expect(scoring.hintsLeft).toBe(0);
-    expect(scoring.useHint("smishing")).toBeNull();
+    expect(scoring.useHint("baiting")).toBeNull();
   });
 
   it("does not spend a hint when every flag is already known", () => {
     const scoring = makeScoring();
-    SCENARIOS[3].redFlags.forEach((flag) => scoring.revealFlag("baiting", flag.id));
+    const baiting = SCENARIOS.find((scenario) => scenario.id === "baiting");
+    baiting?.redFlags.forEach((flag) => scoring.revealFlag("baiting", flag.id));
     expect(scoring.useHint("baiting")).toBeNull();
-    expect(scoring.hintsLeft).toBe(3);
+    expect(scoring.hintsLeft).toBe(2);
   });
 });
 
@@ -238,11 +243,11 @@ describe("bonusBadges", () => {
     ]);
   });
 
-  it("Speed Escaper needs MORE than 8:00 left", () => {
-    expect(bonusBadges({ ...perfect, timeLeft: 480 }, RULES)).not.toContain(
+  it("Speed Escaper needs MORE than 4:00 left", () => {
+    expect(bonusBadges({ ...perfect, timeLeft: 240 }, RULES)).not.toContain(
       BONUS_BADGES.speedEscaper,
     );
-    expect(bonusBadges({ ...perfect, timeLeft: 480.5 }, RULES)).toContain(
+    expect(bonusBadges({ ...perfect, timeLeft: 240.5 }, RULES)).toContain(
       BONUS_BADGES.speedEscaper,
     );
   });

@@ -9,6 +9,7 @@
  *   choice_made      any option is chosen in a scenario
  *   reported         a safe report is chosen (IT, block, 997, security)
  *   breach           an unsafe outcome
+ *   day_end          one day's lockdown is won or lost (Day 1, then Day 2)
  *   game_end         the game is won, lost or quit
  *   postquiz_submit  post-quiz finished (leaving POST_QUIZ)
  *   survey_submit    feedback form submitted (leaving FEEDBACK)
@@ -90,6 +91,16 @@ export function connectAnalytics(
     if (result.breach) {
       analytics.track("breach", { scenarioId: result.scenarioId, breachCount: result.breachCount });
     }
+  });
+
+  game.events.on("dayEnded", (result) => {
+    analytics.track("day_end", {
+      day: result.day,
+      ending: result.ending,
+      timeUsed: Math.round(result.timeUsed * 10) / 10,
+      xp: result.xp,
+      breaches: result.breaches,
+    });
   });
 
   game.events.on("ended", (result) => {

@@ -3,7 +3,7 @@
  * standing behind (CLAUDE.md Section 8.7).
  *
  * Views:
- *   screen  "Exit release: log in, then enter the 6-digit code", with a
+ *   screen  "Pantry door release: log in, then enter the 3-digit code", with a
  *           username and a password field, and the conversation beside it
  *   cut     the overlay is hidden for a moment while the camera shows what
  *           Daniel can see from where he stands

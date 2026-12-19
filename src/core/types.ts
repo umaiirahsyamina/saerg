@@ -18,7 +18,9 @@ export interface ScenarioInfo {
   id: string;
   /** Display name, e.g. "Phishing". */
   title: string;
-  /** 1 to 6. Scenarios are always played in this order. */
+  /** The day the scenario is played on (1 or 2). Missing means Day 1. */
+  day?: number;
+  /** Position within its day (1, 2, 3). Scenarios are always played in this order. */
   order: number;
   /** The exit-code digit this scenario releases. */
   digit: number;
@@ -69,19 +71,53 @@ export interface HintResult {
 
 export type Ending = "clean" | "escaped" | "failed" | "quit";
 
+/** One day of the game (scenarios.json "days"). */
+export interface DayInfo {
+  /** 1 or 2. */
+  day: number;
+  /** Short name shown on the HUD and the "day complete" screen, e.g. "Lunch break". */
+  title: string;
+  /** Where the day is played, e.g. "Pantry". */
+  place?: string;
+  /** Logical ID of the object where the day's exit code is typed (Day 1: the exit keypad). */
+  exitObjectId: string;
+}
+
+/** How one day ended. Recorded when the day's lockdown is won, lost or abandoned. */
+export interface DayResult {
+  day: number;
+  ending: Ending;
+  failReason?: "breaches" | "timeout";
+  timeLeft: number;
+  timeUsed: number;
+  /** XP earned on this day only. */
+  xp: number;
+  /** Breaches on this day only. */
+  breaches: number;
+  breachedScenarios: string[];
+}
+
 /** Everything the ENDING screen and the `game_end` analytics event need. */
 export interface EndingResult {
   ending: Ending;
   /** Why the lockdown failed, when it did. */
   failReason?: "breaches" | "timeout";
+  /** Time left on the last day played. */
   timeLeft: number;
+  /** Time used, added up over all days. */
   timeUsed: number;
+  /** XP over all days. */
   xp: number;
+  /** Breaches over all days. */
   breaches: number;
   /** Scenario badge names plus bonus badge IDs. */
   badges: string[];
-  /** IDs of scenarios where at least one unsafe choice was made. */
+  /** IDs of scenarios where at least one unsafe choice was made (all days). */
   breachedScenarios: string[];
-  /** How many scenarios were started (1 to 6). */
+  /** How many scenarios were started, over all days (0 to 6). */
   scenariosReached: number;
+  /** IDs of the scenarios that were started, in play order. */
+  reachedScenarios: string[];
+  /** One entry per day that was played. */
+  days: DayResult[];
 }

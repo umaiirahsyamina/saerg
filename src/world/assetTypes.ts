@@ -46,7 +46,8 @@ export interface ObjectDef {
   /** This ID is just another name for an existing object. */
   aliasOf?: string;
   /** Simple geometry made in code. */
-  builtin?: "phone" | "poster" | "marker" | "board" | "extinguisher" | "aircon";
+  builtin?:
+    "phone" | "poster" | "marker" | "board" | "extinguisher" | "aircon" | "laptop" | "panel";
   /** Labelled box. */
   placeholder?: PlaceholderDef;
 
@@ -68,6 +69,14 @@ export interface ObjectDef {
   /** Degrees around the x, y and z axes. */
   rotation?: Vec3Tuple;
 
+  /**
+   * Which part of the world the object belongs to: "office" (default, Day 1) or
+   * "pantry" (Day 2). The area the player is not in is switched off to save work.
+   */
+  area?: "office" | "pantry";
+  /** Draw both sides of every surface (for models whose walls were made to be seen from outside). */
+  doubleSided?: boolean;
+
   // ---- Behaviour ----
   /** The player cannot walk through it. */
   collide?: boolean;
@@ -82,6 +91,12 @@ export interface ObjectDef {
   texture?: string;
   /** [width, height] in metres (poster and board). */
   size?: [number, number];
+
+  // ---- Only for builtin "panel" ----
+  /** [width, height, depth] in metres. */
+  panelSize?: Vec3Tuple;
+  /** Colour of the panel; leave it out for an invisible blocker. */
+  color?: string;
 
   // ---- Only for builtin "board" ----
   boardStyle?: "whiteboard" | "noticeboard" | "picture" | "sign";

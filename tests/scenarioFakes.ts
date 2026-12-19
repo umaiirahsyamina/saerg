@@ -3,6 +3,8 @@
  * tested without a browser. Each fake simply remembers what it was asked to do.
  */
 import { Game } from "../src/core/Game";
+import { RULES } from "../src/core/rules";
+import type { DayInfo } from "../src/core/types";
 import { ScenarioRunner } from "../src/scenarios/ScenarioRunner";
 import type {
   ConsequenceDef,
@@ -19,6 +21,7 @@ import type {
 import scenariosJson from "../src/data/scenarios.json";
 
 export const SCENARIO_DEFS = scenariosJson.scenarios as unknown as ScenarioDef[];
+export const DAY_DEFS = scenariosJson.days as DayInfo[];
 
 export function scenarioDef(id: string): ScenarioDef {
   const scenario = SCENARIO_DEFS.find((entry) => entry.id === id);
@@ -124,7 +127,7 @@ export interface Harness {
  * already started on it. Waiting and speaking finish instantly.
  */
 export async function startScenario(scenarioId: string): Promise<Harness> {
-  const game = new Game(SCENARIO_DEFS);
+  const game = new Game(SCENARIO_DEFS, RULES, DAY_DEFS);
   game.debugJumpToScenario(SCENARIO_DEFS.findIndex((entry) => entry.id === scenarioId));
 
   const overlays: FakeOverlay[] = [];

@@ -2,6 +2,7 @@
  * screens.ts — shows the right full-page screen for the current game state.
  *
  *   CONSENT → consent     TITLE → title        PRE_QUIZ → quiz (Form A)
+ *   DAY_BREAK → "Day 1 complete"
  *   ENDING → ending       POST_QUIZ → quiz (Form B)
  *   FEEDBACK → feedback   THANKS → thanks
  *
@@ -11,6 +12,7 @@
  */
 import type { GameStateName } from "../core/GameState";
 import { createConsentScreen } from "./consent";
+import { createDayBreakScreen } from "./dayBreak";
 import { el } from "./dom";
 import { createEndingScreen } from "./ending";
 import { createFeedbackScreen } from "./feedback";
@@ -23,6 +25,7 @@ const BUILDERS: Partial<Record<GameStateName, ScreenBuilder>> = {
   CONSENT: createConsentScreen,
   TITLE: createTitleScreen,
   PRE_QUIZ: createPreQuizScreen,
+  DAY_BREAK: createDayBreakScreen,
   ENDING: createEndingScreen,
   POST_QUIZ: createPostQuizScreen,
   FEEDBACK: createFeedbackScreen,

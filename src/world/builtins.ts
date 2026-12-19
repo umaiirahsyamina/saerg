@@ -9,6 +9,8 @@
  *  - board: a whiteboard, noticeboard, framed picture or sign (wall decoration)
  *  - extinguisher: a wall-mounted fire extinguisher
  *  - aircon: a wall-mounted split air conditioner
+ *  - laptop: an open laptop (the pantry's work laptop; its screen is an HTML overlay)
+ *  - panel: a plain box, or an invisible one that only blocks the player
  *
  * Every function returns one parent node, already sitting with its base (or its
  * centre, for the poster) on the origin, so the office builder can place it.
@@ -442,5 +444,70 @@ export function createAirConditioner(id: string, scene: Scene): TransformNode {
   light.material = lightMaterial;
   light.parent = parent;
 
+  return parent;
+}
+
+/**
+ * A closed-looking laptop opened at about 105°, standing on the origin, with the
+ * screen at the back (+z) facing the user at -z. About 32 × 22 cm.
+ */
+export function createLaptop(id: string, scene: Scene): TransformNode {
+  const parent = new TransformNode(id, scene);
+  const shell = matteMaterial(`${id}_shellMat`, "#3A4048", scene);
+
+  const base = CreateBox(`${id}_base`, { width: 0.32, height: 0.016, depth: 0.22 }, scene);
+  base.position.y = 0.008;
+  base.material = shell;
+  base.parent = parent;
+
+  // The keyboard area: a darker inset on top of the base.
+  const keys = CreateBox(`${id}_keys`, { width: 0.28, height: 0.001, depth: 0.1 }, scene);
+  keys.position.set(0, 0.0165, 0.03);
+  keys.material = matteMaterial(`${id}_keysMat`, "#1C2026", scene);
+  keys.parent = parent;
+
+  // The lid hinges at the back edge and leans back a little.
+  const hinge = new TransformNode(`${id}_hinge`, scene);
+  hinge.position.set(0, 0.016, 0.11);
+  hinge.rotation.x = -0.26; // about 15° past upright
+  hinge.parent = parent;
+
+  const lid = CreateBox(`${id}_lid`, { width: 0.32, height: 0.21, depth: 0.008 }, scene);
+  lid.position.set(0, 0.105, 0);
+  lid.material = shell;
+  lid.parent = hinge;
+
+  const screen = CreatePlane(`${id}_screen`, { width: 0.29, height: 0.18 }, scene);
+  screen.position.set(0, 0.105, -0.0045);
+  const screenMaterial = matteMaterial(`${id}_screenMat`, "#1F2C3D", scene);
+  screenMaterial.emissiveColor = Color3.FromHexString("#2A4466");
+  screen.material = screenMaterial;
+  screen.parent = hinge;
+
+  return parent;
+}
+
+/**
+ * A plain box standing on the origin: used for the pantry's missing wall and ceiling.
+ * With no colour it is invisible: an "invisible wall" that only stops the player
+ * (set "collide": true for that).
+ */
+export function createPanel(
+  id: string,
+  size: [number, number, number],
+  hexColor: string | undefined,
+  scene: Scene,
+): TransformNode {
+  const [width, height, depth] = size;
+  const parent = new TransformNode(id, scene);
+  const box = CreateBox(`${id}_box`, { width, height, depth }, scene);
+  box.position.y = height / 2;
+  box.parent = parent;
+  if (hexColor) {
+    box.material = matteMaterial(`${id}_mat`, hexColor, scene);
+  } else {
+    box.isVisible = false;
+    box.isPickable = false;
+  }
   return parent;
 }

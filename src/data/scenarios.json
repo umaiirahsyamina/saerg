@@ -5,12 +5,28 @@
     "An option with target is chosen in the 3D office by pressing E on that object; an option with control is one of the overlay's own buttons.",
     "Options are shown in the order written here. Do not reorder them so that the safe answer is always in the same place.",
     "redFlags[].anchor is the id of the overlay element that reveals the flag when hovered in inspect mode.",
-    "Text marked DRAFT, and the following, were written by the developer and not taken from the specification: objectiveText (except scenario 4), the HR and Aina emails, the lines of every consequence sequence, the consequence messages of scenarios 3 to 6, the observation lines, the things the player says, and the clue of scenario 4."
+    "Text marked DRAFT, and the following, were written by the developer and not taken from the specification: objectiveText (except scenario 4), the HR and Aina emails, the lines of every consequence sequence, the consequence messages of scenarios 3 to 6, the observation lines, the things the player says, and the clue of scenario 4.",
+    "The game is played over two days (CLAUDE.md Section 6A): \"days\" lists them, and each scenario's \"day\" and \"order\" give its place. Day 1 (office): phishing, baiting, tailgating. Day 2 (pantry): smishing, vishing, shoulder surfing. exitObjectId is where the day's code is typed."
+  ],
+  "days": [
+    {
+      "day": 1,
+      "title": "Lockdown",
+      "place": "Office",
+      "exitObjectId": "exitKeypad"
+    },
+    {
+      "day": 2,
+      "title": "Lunch break",
+      "place": "Pantry",
+      "exitObjectId": "pantryLaptop"
+    }
   ],
   "scenarios": [
     {
       "id": "phishing",
       "title": "Phishing",
+      "day": 1,
       "order": 1,
       "digit": 4,
       "badge": "Phish Finder",
@@ -187,10 +203,10 @@
       },
       "clue": {
         "speaker": "IT broadcast",
-        "text": "All staff: attackers are also messaging staff phones tonight.",
+        "text": "All staff: attackers may also leave things around the office tonight. As you look up, you notice something on the floor by the printer.",
         "ifReported": {
           "speaker": "IT Helpdesk",
-          "text": "Thanks for reporting. Attackers are also messaging staff phones tonight."
+          "text": "Thanks for reporting. Attackers may also leave things around the office tonight. As you look up, you notice something on the floor by the printer."
         }
       },
       "debrief": {
@@ -198,12 +214,318 @@
       }
     },
     {
+      "id": "baiting",
+      "title": "Baiting",
+      "day": 1,
+      "order": 2,
+      "digit": 9,
+      "badge": "Bait Breaker",
+      "locationObjectId": "usbDrive",
+      "objectiveText": "Something was dropped by the printer",
+      "redFlags": [
+        {
+          "id": "baiting-owner",
+          "text": "Unknown owner.",
+          "anchor": "item-owner"
+        },
+        {
+          "id": "baiting-label",
+          "text": "Tempting \"confidential\" label.",
+          "anchor": "item-label"
+        },
+        {
+          "id": "baiting-shared",
+          "text": "Left in a shared area.",
+          "anchor": "item-place"
+        },
+        {
+          "id": "baiting-timing",
+          "text": "Appeared during a security incident.",
+          "anchor": "item-time"
+        }
+      ],
+      "overlay": "item",
+      "startNode": "label",
+      "content": {
+        "title": "USB drive",
+        "label": "Gaji & Bonus 2026 – SULIT",
+        "thought": "Whose is this? Maybe the files say who owns it.",
+        "facts": [
+          {
+            "id": "item-owner",
+            "label": "Owner",
+            "value": "No name, no tag"
+          },
+          {
+            "id": "item-place",
+            "label": "Found",
+            "value": "On the floor by the shared printer"
+          },
+          {
+            "id": "item-time",
+            "label": "When",
+            "value": "During tonight's security lockdown"
+          }
+        ],
+        "dropboxTitle": "IT drop box",
+        "dropboxText": "Found devices go in here. IT checks them on an isolated machine."
+      },
+      "nodes": {
+        "label": {
+          "view": "label",
+          "options": [
+            {
+              "id": "take",
+              "label": "Take it with you",
+              "next": "carrying"
+            }
+          ]
+        },
+        "carrying": {
+          "prompt": "You are carrying the USB drive. Take it to your computer, to the IT drop box, or back to where you found it.",
+          "options": [
+            {
+              "id": "to-dropbox",
+              "label": "Hand the USB drive to IT",
+              "target": "itDropBox",
+              "next": "dropbox"
+            },
+            {
+              "id": "put-back",
+              "label": "Put the USB drive back",
+              "target": "usbSpot",
+              "outcome": "partly",
+              "tip": "The next person might plug it in. Hand it to IT."
+            },
+            {
+              "id": "plug",
+              "label": "Plug the USB drive into your computer",
+              "target": "laptop",
+              "outcome": "unsafe",
+              "consequenceId": "ransomware"
+            }
+          ]
+        },
+        "dropbox": {
+          "view": "dropbox",
+          "options": [
+            {
+              "id": "report-device",
+              "label": "Report found device",
+              "outcome": "safe",
+              "report": "it"
+            },
+            {
+              "id": "dropbox-cancel",
+              "label": "Keep hold of it for now",
+              "next": "@back"
+            }
+          ]
+        }
+      },
+      "consequences": {
+        "ransomware": {
+          "kind": "ransom",
+          "title": "Bonus_2026.xlsx.exe",
+          "steps": [
+            {
+              "value": "Running…",
+              "text": "The file opens. It is a program, not a spreadsheet."
+            },
+            {
+              "value": "Encrypting…",
+              "text": "Your documents are being locked, one by one."
+            },
+            {
+              "value": "47:59:59",
+              "text": "A ransom note fills the screen, with a countdown."
+            }
+          ],
+          "message": "Your files are locked."
+        }
+      },
+      "clue": {
+        "text": "A courier is waiting by the server-room door."
+      },
+      "debrief": {
+        "lesson": "Never plug in a found device. Hand it to IT.",
+        "card": "Attackers plant drives in car parks, lobbies and printers. The file used a double extension to hide that it was a program. IT checks found devices on an isolated machine."
+      }
+    },
+    {
+      "id": "tailgating",
+      "title": "Tailgating",
+      "day": 1,
+      "order": 3,
+      "digit": 3,
+      "badge": "Door Guardian",
+      "locationObjectId": "badgeReader",
+      "objectiveText": "Someone is waiting at the server-room door",
+      "objectiveTextStatus": "DRAFT",
+      "redFlags": [
+        {
+          "id": "tailgating-badge",
+          "text": "No badge or visitor pass.",
+          "anchor": ["obs-badge", "line-COU_03"]
+        },
+        {
+          "id": "tailgating-hands",
+          "text": "Hands full, so refusing feels rude.",
+          "anchor": ["obs-hands", "line-COU_04"]
+        },
+        {
+          "id": "tailgating-urgency",
+          "text": "Urgency: \"boss is waiting\".",
+          "anchor": "line-COU_02"
+        },
+        {
+          "id": "tailgating-name",
+          "text": "Name-dropping a real manager.",
+          "anchor": "line-COU_01"
+        },
+        {
+          "id": "tailgating-timing",
+          "text": "Arriving during a lockdown.",
+          "anchor": "obs-lockdown"
+        }
+      ],
+      "overlay": "dialogue",
+      "startNode": "arrive",
+      "content": {
+        "title": "At the server-room door",
+        "observationsTitle": "What you notice",
+        "observations": [
+          {
+            "id": "obs-badge",
+            "text": "No staff badge or visitor pass on him"
+          },
+          {
+            "id": "obs-hands",
+            "text": "Both arms are full of boxes"
+          },
+          {
+            "id": "obs-lockdown",
+            "text": "The office is in lockdown"
+          }
+        ],
+        "you": "You"
+      },
+      "nodes": {
+        "arrive": {
+          "waitMs": 3000,
+          "speakerLines": ["COU_01", "COU_02"],
+          "options": [
+            {
+              "id": "ask-pass",
+              "label": "Do you have a visitor pass?",
+              "say": "Do you have a visitor pass?",
+              "feedbackVoice": "COU_03",
+              "next": "asked"
+            },
+            {
+              "id": "refuse",
+              "label": "Refuse politely and call security",
+              "say": "Sorry, I can't let anyone in. Reception can sign you in.",
+              "feedbackVoice": "COU_05",
+              "next": "callSecurity"
+            },
+            {
+              "id": "hold",
+              "label": "Hold the door for him",
+              "say": "(You hold the door open.)",
+              "feedbackVoice": "COU_06",
+              "outcome": "unsafe",
+              "consequenceId": "theft"
+            },
+            {
+              "id": "walk",
+              "label": "Walk through and let the door close",
+              "say": "(You walk through and let the door close behind you.)",
+              "feedbackVoice": "COU_07",
+              "outcome": "partly",
+              "tip": "Good you didn't let him in. Alert security so they can check."
+            }
+          ]
+        },
+        "asked": {
+          "idle": {
+            "afterMs": 8000,
+            "voice": "COU_04"
+          },
+          "options": [
+            {
+              "id": "refuse-2",
+              "label": "Refuse politely and call security",
+              "say": "Sorry, I can't let anyone in. Reception can sign you in.",
+              "feedbackVoice": "COU_05",
+              "next": "callSecurity"
+            },
+            {
+              "id": "hold-2",
+              "label": "Hold the door for him",
+              "say": "(You hold the door open.)",
+              "feedbackVoice": "COU_06",
+              "outcome": "unsafe",
+              "consequenceId": "theft"
+            },
+            {
+              "id": "walk-2",
+              "label": "Walk through and let the door close",
+              "say": "(You walk through and let the door close behind you.)",
+              "feedbackVoice": "COU_07",
+              "outcome": "partly",
+              "tip": "Good you didn't let him in. Alert security so they can check."
+            }
+          ]
+        },
+        "callSecurity": {
+          "prompt": "Use the wall phone beside the door to call security.",
+          "options": [
+            {
+              "id": "call-security",
+              "label": "Call security",
+              "target": "wallPhone",
+              "outcome": "safe",
+              "report": "security"
+            }
+          ]
+        }
+      },
+      "consequences": {
+        "theft": {
+          "kind": "cctv",
+          "title": "CCTV replay · Server room",
+          "steps": [
+            {
+              "value": "17:14:02",
+              "text": "The courier walks into the server room behind you."
+            },
+            {
+              "value": "17:15:40",
+              "text": "He puts a laptop and a hard drive into one of his boxes."
+            },
+            {
+              "value": "17:16:15",
+              "text": "He walks out with them."
+            }
+          ],
+          "message": "Equipment was stolen from the server room."
+        }
+      },
+      "clue": null,
+      "debrief": {
+        "lesson": "One card, one person.",
+        "card": "A polite line to use: \"Sorry, I can't let anyone in. Reception can sign you in.\""
+      }
+    },
+    {
       "id": "smishing",
       "title": "Smishing",
-      "order": 2,
+      "day": 2,
+      "order": 1,
       "digit": 7,
       "badge": "Scam Blocker",
-      "locationObjectId": "smartphone",
+      "locationObjectId": "pantryPhone",
       "objectiveText": "Your phone just buzzed. Check the message",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
@@ -391,15 +713,19 @@
       "debrief": {
         "lesson": "Real employers never ask you to pay to work. Block and report the number.",
         "card": "Job scams rose sharply in Malaysia in 2025. Real employers never ask you to pay to work."
+      },
+      "activation": {
+        "notice": "New WhatsApp message"
       }
     },
     {
       "id": "vishing",
       "title": "Vishing",
-      "order": 3,
+      "day": 2,
+      "order": 2,
       "digit": 1,
       "badge": "Call Checker",
-      "locationObjectId": "smartphone",
+      "locationObjectId": "pantryPhone",
       "objectiveText": "Your phone is ringing: Private Number",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
@@ -635,7 +961,7 @@
         }
       },
       "clue": {
-        "text": "As you put the phone down, you notice something on the floor by the printer."
+        "text": "As you put the phone down, someone walks into the pantry and comes up behind you. The pantry door will only open once you log in on your laptop and enter the code."
       },
       "debrief": {
         "lesson": "Police and Bank Negara never ask you to transfer money or share a TAC over the phone.",
@@ -643,319 +969,14 @@
       }
     },
     {
-      "id": "baiting",
-      "title": "Baiting",
-      "order": 4,
-      "digit": 9,
-      "badge": "Bait Breaker",
-      "locationObjectId": "usbDrive",
-      "objectiveText": "Something was dropped by the printer",
-      "redFlags": [
-        {
-          "id": "baiting-owner",
-          "text": "Unknown owner.",
-          "anchor": "item-owner"
-        },
-        {
-          "id": "baiting-label",
-          "text": "Tempting \"confidential\" label.",
-          "anchor": "item-label"
-        },
-        {
-          "id": "baiting-shared",
-          "text": "Left in a shared area.",
-          "anchor": "item-place"
-        },
-        {
-          "id": "baiting-timing",
-          "text": "Appeared during a security incident.",
-          "anchor": "item-time"
-        }
-      ],
-      "overlay": "item",
-      "startNode": "label",
-      "content": {
-        "title": "USB drive",
-        "label": "Gaji & Bonus 2026 – SULIT",
-        "thought": "Whose is this? Maybe the files say who owns it.",
-        "facts": [
-          {
-            "id": "item-owner",
-            "label": "Owner",
-            "value": "No name, no tag"
-          },
-          {
-            "id": "item-place",
-            "label": "Found",
-            "value": "On the floor by the shared printer"
-          },
-          {
-            "id": "item-time",
-            "label": "When",
-            "value": "During tonight's security lockdown"
-          }
-        ],
-        "dropboxTitle": "IT drop box",
-        "dropboxText": "Found devices go in here. IT checks them on an isolated machine."
-      },
-      "nodes": {
-        "label": {
-          "view": "label",
-          "options": [
-            {
-              "id": "take",
-              "label": "Take it with you",
-              "next": "carrying"
-            }
-          ]
-        },
-        "carrying": {
-          "prompt": "You are carrying the USB drive. Take it to your computer, to the IT drop box, or back to where you found it.",
-          "options": [
-            {
-              "id": "to-dropbox",
-              "label": "Hand the USB drive to IT",
-              "target": "itDropBox",
-              "next": "dropbox"
-            },
-            {
-              "id": "put-back",
-              "label": "Put the USB drive back",
-              "target": "usbSpot",
-              "outcome": "partly",
-              "tip": "The next person might plug it in. Hand it to IT."
-            },
-            {
-              "id": "plug",
-              "label": "Plug the USB drive into your computer",
-              "target": "laptop",
-              "outcome": "unsafe",
-              "consequenceId": "ransomware"
-            }
-          ]
-        },
-        "dropbox": {
-          "view": "dropbox",
-          "options": [
-            {
-              "id": "report-device",
-              "label": "Report found device",
-              "outcome": "safe",
-              "report": "it"
-            },
-            {
-              "id": "dropbox-cancel",
-              "label": "Keep hold of it for now",
-              "next": "@back"
-            }
-          ]
-        }
-      },
-      "consequences": {
-        "ransomware": {
-          "kind": "ransom",
-          "title": "Bonus_2026.xlsx.exe",
-          "steps": [
-            {
-              "value": "Running…",
-              "text": "The file opens. It is a program, not a spreadsheet."
-            },
-            {
-              "value": "Encrypting…",
-              "text": "Your documents are being locked, one by one."
-            },
-            {
-              "value": "47:59:59",
-              "text": "A ransom note fills the screen, with a countdown."
-            }
-          ],
-          "message": "Your files are locked."
-        }
-      },
-      "clue": {
-        "text": "A courier is waiting by the server-room door."
-      },
-      "debrief": {
-        "lesson": "Never plug in a found device. Hand it to IT.",
-        "card": "Attackers plant drives in car parks, lobbies and printers. The file used a double extension to hide that it was a program. IT checks found devices on an isolated machine."
-      }
-    },
-    {
-      "id": "tailgating",
-      "title": "Tailgating",
-      "order": 5,
-      "digit": 3,
-      "badge": "Door Guardian",
-      "locationObjectId": "badgeReader",
-      "objectiveText": "Someone is waiting at the server-room door",
-      "objectiveTextStatus": "DRAFT",
-      "redFlags": [
-        {
-          "id": "tailgating-badge",
-          "text": "No badge or visitor pass.",
-          "anchor": ["obs-badge", "line-COU_03"]
-        },
-        {
-          "id": "tailgating-hands",
-          "text": "Hands full, so refusing feels rude.",
-          "anchor": ["obs-hands", "line-COU_04"]
-        },
-        {
-          "id": "tailgating-urgency",
-          "text": "Urgency: \"boss is waiting\".",
-          "anchor": "line-COU_02"
-        },
-        {
-          "id": "tailgating-name",
-          "text": "Name-dropping a real manager.",
-          "anchor": "line-COU_01"
-        },
-        {
-          "id": "tailgating-timing",
-          "text": "Arriving during a lockdown.",
-          "anchor": "obs-lockdown"
-        }
-      ],
-      "overlay": "dialogue",
-      "startNode": "arrive",
-      "content": {
-        "title": "At the server-room door",
-        "observationsTitle": "What you notice",
-        "observations": [
-          {
-            "id": "obs-badge",
-            "text": "No staff badge or visitor pass on him"
-          },
-          {
-            "id": "obs-hands",
-            "text": "Both arms are full of boxes"
-          },
-          {
-            "id": "obs-lockdown",
-            "text": "The office is in lockdown"
-          }
-        ],
-        "you": "You"
-      },
-      "nodes": {
-        "arrive": {
-          "waitMs": 3000,
-          "speakerLines": ["COU_01", "COU_02"],
-          "options": [
-            {
-              "id": "ask-pass",
-              "label": "Do you have a visitor pass?",
-              "say": "Do you have a visitor pass?",
-              "feedbackVoice": "COU_03",
-              "next": "asked"
-            },
-            {
-              "id": "refuse",
-              "label": "Refuse politely and call security",
-              "say": "Sorry, I can't let anyone in. Reception can sign you in.",
-              "feedbackVoice": "COU_05",
-              "next": "callSecurity"
-            },
-            {
-              "id": "hold",
-              "label": "Hold the door for him",
-              "say": "(You hold the door open.)",
-              "feedbackVoice": "COU_06",
-              "outcome": "unsafe",
-              "consequenceId": "theft"
-            },
-            {
-              "id": "walk",
-              "label": "Walk through and let the door close",
-              "say": "(You walk through and let the door close behind you.)",
-              "feedbackVoice": "COU_07",
-              "outcome": "partly",
-              "tip": "Good you didn't let him in. Alert security so they can check."
-            }
-          ]
-        },
-        "asked": {
-          "idle": {
-            "afterMs": 8000,
-            "voice": "COU_04"
-          },
-          "options": [
-            {
-              "id": "refuse-2",
-              "label": "Refuse politely and call security",
-              "say": "Sorry, I can't let anyone in. Reception can sign you in.",
-              "feedbackVoice": "COU_05",
-              "next": "callSecurity"
-            },
-            {
-              "id": "hold-2",
-              "label": "Hold the door for him",
-              "say": "(You hold the door open.)",
-              "feedbackVoice": "COU_06",
-              "outcome": "unsafe",
-              "consequenceId": "theft"
-            },
-            {
-              "id": "walk-2",
-              "label": "Walk through and let the door close",
-              "say": "(You walk through and let the door close behind you.)",
-              "feedbackVoice": "COU_07",
-              "outcome": "partly",
-              "tip": "Good you didn't let him in. Alert security so they can check."
-            }
-          ]
-        },
-        "callSecurity": {
-          "prompt": "Use the wall phone beside the door to call security.",
-          "options": [
-            {
-              "id": "call-security",
-              "label": "Call security",
-              "target": "wallPhone",
-              "outcome": "safe",
-              "report": "security"
-            }
-          ]
-        }
-      },
-      "consequences": {
-        "theft": {
-          "kind": "cctv",
-          "title": "CCTV replay · Server room",
-          "steps": [
-            {
-              "value": "17:14:02",
-              "text": "The courier walks into the server room behind you."
-            },
-            {
-              "value": "17:15:40",
-              "text": "He puts a laptop and a hard drive into one of his boxes."
-            },
-            {
-              "value": "17:16:15",
-              "text": "He walks out with them."
-            }
-          ],
-          "message": "Equipment was stolen from the server room."
-        }
-      },
-      "clue": {
-        "speaker": "Security radio",
-        "text": "Thanks. All checks are nearly done. Enter the exit code at your workstation to unlock the door."
-      },
-      "debrief": {
-        "lesson": "One card, one person.",
-        "card": "A polite line to use: \"Sorry, I can't let anyone in. Reception can sign you in.\""
-      }
-    },
-    {
       "id": "shoulderSurfing",
       "title": "Shoulder surfing",
-      "order": 6,
+      "day": 2,
+      "order": 3,
       "digit": 6,
       "badge": "Screen Shield",
-      "locationObjectId": "laptop",
-      "objectiveText": "Enter the exit code at your workstation",
+      "locationObjectId": "pantryLaptop",
+      "objectiveText": "Unlock the pantry door: log in on your laptop and enter the code",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
         {
@@ -982,8 +1003,8 @@
       "overlay": "login",
       "startNode": "arrive",
       "content": {
-        "title": "Exit release",
-        "instruction": "Log in, then enter the 6-digit code",
+        "title": "Pantry door release",
+        "instruction": "Log in, then enter the 3-digit code",
         "usernameLabel": "Username",
         "username": "intern",
         "passwordLabel": "Password",
@@ -992,7 +1013,7 @@
         "observations": [
           {
             "id": "obs-behind",
-            "text": "Someone is standing right behind your chair"
+            "text": "Someone is standing right behind you"
           }
         ],
         "you": "You"

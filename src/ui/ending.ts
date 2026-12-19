@@ -1,7 +1,8 @@
 /**
  * ending.ts — the ENDING screen (CLAUDE.md Section 8.8):
  *
- *   - rank (Clean Escape / Escaped / Lockdown Failed), time used, XP, breaches
+ *   - rank over both days (Clean Escape / Escaped / Lockdown Failed), time used, XP,
+ *     breaches, and one line per day
  *   - all 9 badges: earned in colour, missed greyed out
  *   - Aina's voicemail: AIN_04 (clean), AIN_05 (escaped) or AIN_06 (failed), played
  *     as the screen opens, with its words shown as the subtitle
@@ -12,7 +13,7 @@
 import { formatTime } from "../core/Timer";
 import text from "../data/text.json";
 import voiceJson from "../data/voice.json";
-import { el } from "./dom";
+import { el, fill } from "./dom";
 import {
   allBadges,
   badgeGrid,
@@ -68,9 +69,28 @@ export const createEndingScreen: ScreenBuilder = ({ game, playVoice }) => {
   };
   addStat(copy.timeUsed, formatTime(result.timeUsed));
   addStat(copy.xp, String(result.xp));
-  addStat(copy.breaches, `${result.breaches} / ${game.rules.maxBreaches}`);
+  addStat(copy.breaches, String(result.breaches));
 
   panel.append(heading, el("p", "screen-text", summary), stats);
+
+  // One line per day: how it ended, breaches, XP and time.
+  if (result.days.length > 0) {
+    panel.append(
+      listSection(
+        copy.daysTitle,
+        result.days.map((day) =>
+          fill(copy.dayLine, {
+            day: day.day,
+            title: game.days.find((entry) => entry.day === day.day)?.title ?? "",
+            result: text.endings[day.ending],
+            breaches: day.breaches,
+            xp: day.xp,
+            time: formatTime(day.timeUsed),
+          }),
+        ),
+      ),
+    );
+  }
 
   // --------------------------------------------------------------- voicemail
   const voiceId = copy.voicemailIds[result.ending as keyof typeof copy.voicemailIds];
@@ -99,7 +119,9 @@ export const createEndingScreen: ScreenBuilder = ({ game, playVoice }) => {
   }
 
   if (failed) {
-    const reached = game.scenarios.slice(0, result.scenariosReached);
+    const reached = game.scenarios.filter((scenario) =>
+      result.reachedScenarios.includes(scenario.id),
+    );
     if (reached.length > 0) {
       panel.append(
         listSection(
@@ -110,7 +132,7 @@ export const createEndingScreen: ScreenBuilder = ({ game, playVoice }) => {
     }
     // Red flags of the reached scenarios that the player never found by inspecting.
     const missed = reached.flatMap((scenario) => {
-      const found = game.scoring.flagsFound(scenario.id);
+      const found = game.flagsFound(scenario.id);
       return scenario.redFlags
         .filter((flag) => !found.includes(flag.id))
         .map((flag) => `${scenario.title}: ${flag.text}`);

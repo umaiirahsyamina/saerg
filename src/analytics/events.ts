@@ -22,7 +22,10 @@ export interface EventFields {
     attempt: number;
   };
   reported: { scenarioId: string; channel: string };
+  /** breachCount is the Breach Meter of the scenario's own day. */
   breach: { scenarioId: string; breachCount: number };
+  /** One day's lockdown ended (day 1 or 2). XP, breaches and time are for that day only. */
+  day_end: { day: number; ending: string; timeUsed: number; xp: number; breaches: number };
   game_end: { ending: string; timeUsed: number; xp: number; badges: string[]; breaches: number };
   postquiz_submit: { score: number; answers: QuizAnswer[] };
   survey_submit: { sus: number[]; meega: number[]; open1: string; open2: string };

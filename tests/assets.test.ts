@@ -118,11 +118,33 @@ describe("assets.json", () => {
     }
   });
 
-  it("keeps every object inside the 8 m room", () => {
-    for (const item of [...assets.objects, ...assets.npcs]) {
+  it("keeps every office object inside the 8 m office", () => {
+    const office = [...assets.objects.filter((item) => item.area !== "pantry"), ...assets.npcs];
+    for (const item of office) {
       const [x, , z] = item.position ?? [0, 0, 0];
       expect(Math.abs(x), `${item.id} x`).toBeLessThanOrEqual(4.1);
       expect(Math.abs(z), `${item.id} z`).toBeLessThanOrEqual(4.1);
+    }
+  });
+
+  it("keeps every pantry object inside the 6 × 4.3 m pantry at x = 20", () => {
+    const pantry = assets.objects.filter((item) => item.area === "pantry");
+    expect(pantry.map((item) => item.id)).toEqual(
+      expect.arrayContaining(["pantry", "pantryPhone", "pantryLaptop"]),
+    );
+    for (const item of pantry) {
+      const [x, , z] = item.position ?? [0, 0, 0];
+      expect(Math.abs(x - 20), `${item.id} x`).toBeLessThanOrEqual(3.05);
+      expect(Math.abs(z), `${item.id} z`).toBeLessThanOrEqual(2.2);
+    }
+  });
+
+  it("gives every scenario object and every day's code object an interact prompt", () => {
+    const withPrompt = new Set(
+      assets.objects.filter((item) => item.interact).map((item) => item.id),
+    );
+    for (const id of ["pantryPhone", "pantryLaptop", "exitKeypad"]) {
+      expect(withPrompt.has(id), id).toBe(true);
     }
   });
 });

@@ -20,6 +20,7 @@ const EXTRA_COLUMNS = [
   ["breach_count", "breachCount"],
   ["time_left", "timeLeft"],
   ["score", "score"],
+  ["day", "day"],
   ["ending", "ending"],
   ["time_used", "timeUsed"],
   ["xp", "xp"],

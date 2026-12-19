@@ -31,6 +31,13 @@ export const EVENT_FIELDS = {
   },
   reported: { scenarioId: "string", channel: "string" },
   breach: { scenarioId: "string", breachCount: "number" },
+  day_end: {
+    day: "number",
+    ending: "string",
+    timeUsed: "number",
+    xp: "number",
+    breaches: "number",
+  },
   game_end: {
     ending: "string",
     timeUsed: "number",

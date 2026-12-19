@@ -1,7 +1,9 @@
 # SAERG — Day One at Nexora
 
 **SAERG** (Social-engineering Awareness Escape Room Game) is a browser-based 3D first-person
-escape room that teaches players to recognise and report six social engineering attacks.
+escape room that teaches players to recognise and report six social engineering attacks,
+played over two days: **Day 1** in the office (phishing, baiting, tailgating) and **Day 2** in
+the staff pantry (smishing, vishing, shoulder surfing).
 Final Year Project, Universiti Putra Malaysia.
 
 The full game specification is in [CLAUDE.md](CLAUDE.md).
@@ -69,7 +71,7 @@ All text shown to participants is in `src/data/`, so it can be changed without t
 | `text.json`      | Consent sheet (placeholder), title, how to play, HUD, endings, thanks     |
 | `quiz.json`      | Pre-quiz (Form A) and post-quiz (Form B). **Draft items, to be replaced** |
 | `survey.json`    | SUS items, MEEGA+ placeholders and the two open questions                 |
-| `scenarios.json` | The six scenarios: objectives, red flags, lessons                         |
+| `scenarios.json` | The two days and six scenarios: objectives, red flags, lessons            |
 | `voice.json`     | Voice line IDs, audio files and subtitles                                 |
 
 ## Sound
@@ -112,7 +114,9 @@ http://localhost:5173/?debug=1&fast=1&do=scenario:3,interact,option:answer,optio
 ## How a scenario is defined
 
 All six scenarios are played from `src/data/scenarios.json` by one generic
-`ScenarioRunner` (`src/scenarios/`). Each scenario is a decision tree:
+`ScenarioRunner` (`src/scenarios/`). The `days` list at the top of the file says where each
+day's code is typed; each scenario's `day` and `order` give its place (Day 1: office,
+Day 2: pantry). Each scenario is a decision tree:
 
 - `nodes`: each node can show a view, chat `messages` or `speakerLines` (voice IDs), then offers `options`.
 - An option has either `next` (another node) or `outcome` (`safe`, `partly`, `unsafe`).

@@ -113,8 +113,20 @@ describe("scenarios.json: decision trees", () => {
 
   it("gives all six scenarios a decision tree", () => {
     const withTrees = SCENARIO_DEFS.filter((scenario) => scenario.nodes).map((s) => s.id);
-    expect(withTrees).toEqual(PLAYABLE);
+    expect([...withTrees].sort()).toEqual([...PLAYABLE].sort());
     expect(PLAYABLE).toHaveLength(6);
+  });
+
+  it("puts three scenarios on each day, numbered 1 to 3", () => {
+    const byDay = (day: number): string[] =>
+      SCENARIO_DEFS.filter((scenario) => scenario.day === day)
+        .sort((a, b) => a.order - b.order)
+        .map((scenario) => scenario.id);
+    expect(byDay(1)).toEqual(["phishing", "baiting", "tailgating"]);
+    expect(byDay(2)).toEqual(["smishing", "vishing", "shoulderSurfing"]);
+    for (const scenario of SCENARIO_DEFS) {
+      expect([1, 2, 3]).toContain(scenario.order);
+    }
   });
 });
 
@@ -142,7 +154,7 @@ describe("ScenarioRunner: every path of every scenario", () => {
           expect(result).toMatchObject({ breach: true, breachCount: 1, timePenalty: 60 });
           expect(result.digitAwarded).toBeNull();
           expect(play.game.scoring.xp).toBe(0);
-          expect(play.game.timer.timeLeft).toBe(1140);
+          expect(play.game.timer.timeLeft).toBe(540);
           expect(play.game.scenarioIndex).toBe(index);
           expect(play.game.phase).toBe("INTERACT");
           expect(play.offeredIds()).toContain(path.finalOption.id);
@@ -160,8 +172,8 @@ describe("ScenarioRunner: every path of every scenario", () => {
             scenarioId: id,
             outcome: path.outcome,
           });
-          if (id === "shoulderSurfing") {
-            // The last scenario leads to the exit keypad instead of a clue.
+          if (id === "tailgating" || id === "shoulderSurfing") {
+            // The last scenario of each day leads to the code keypad instead of a clue.
             expect(play.game.scenarioIndex).toBe(index);
             expect(play.game.phase).toBe("EXIT_CODE");
             expect(play.clues).toHaveLength(0);
@@ -225,10 +237,9 @@ describe("ScenarioRunner: retry after an unsafe choice", () => {
     expect(play.debriefs[1].result).toMatchObject({ outcome: "safe", xpAwarded: 50 });
   });
 
-  it("the third unsafe choice ends the game and closes the overlay", async () => {
+  it("the second unsafe choice ends the day and closes the overlay", async () => {
     const play = await startScenario("phishing");
     await play.choose("click");
-    await play.choose("portal-login");
     await play.choose("portal-login");
     await play.choose("portal-login");
     expect(play.game.state).toBe("FAILED");
@@ -252,14 +263,14 @@ describe("ScenarioRunner: phishing details", () => {
     await reported.choose("report");
     expect(reported.clues[0]).toEqual({
       speaker: "IT Helpdesk",
-      text: "Thanks for reporting. Attackers are also messaging staff phones tonight.",
+      text: "Thanks for reporting. Attackers may also leave things around the office tonight. As you look up, you notice something on the floor by the printer.",
     });
 
     const deleted = await startScenario("phishing");
     await deleted.choose("delete");
     expect(deleted.clues[0]).toEqual({
       speaker: "IT broadcast",
-      text: "All staff: attackers are also messaging staff phones tonight.",
+      text: "All staff: attackers may also leave things around the office tonight. As you look up, you notice something on the floor by the printer.",
     });
     expect(deleted.debriefs[0].tip).toBe("Deleting protects you. Reporting protects everyone.");
   });
@@ -558,7 +569,9 @@ describe("ScenarioRunner: tailgating (the courier)", () => {
     await play.choose("call-security");
     expect(reports).toEqual([{ scenarioId: "tailgating", channel: "security" }]);
     expect(play.debriefs[0].result.outcome).toBe("safe");
-    expect(play.clues[0].speaker).toBe("Security radio");
+    // Tailgating is the last check of Day 1: no clue, the exit keypad is next.
+    expect(play.clues).toHaveLength(0);
+    expect(play.game.phase).toBe("EXIT_CODE");
   });
 
   it("holding the door plays COU_06 and the CCTV replay", async () => {
@@ -612,7 +625,7 @@ describe("ScenarioRunner: shoulder surfing (the finale)", () => {
     await play.choose("step-back");
     expect(play.game.phase).toBe("EXIT_CODE");
     expect(play.game.scoring.allDigitsEarned).toBe(true);
-    expect(play.game.submitExitCode("471936")).toBe(true);
+    expect(play.game.submitExitCode("716")).toBe(true);
     expect(play.game.state).toBe("EXIT_SEQUENCE");
   });
 });

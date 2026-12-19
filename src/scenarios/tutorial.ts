@@ -181,7 +181,7 @@ export function createTutorial(options: TutorialOptions): Tutorial {
     );
   }
 
-  /** Ends the tutorial and starts the 20:00 countdown. */
+  /** Ends the tutorial and starts the Day 1 countdown (10:00). */
   function finish(): void {
     const wasOpen = step !== "walk" && step !== "sit";
     tidy();

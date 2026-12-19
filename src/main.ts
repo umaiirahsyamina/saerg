@@ -25,6 +25,8 @@ import { connectSfxCues } from "./audio/sfxCues";
 import { createVoicePlayer, getVoiceLine, VOICE_IDS } from "./audio/VoicePlayer";
 import { API_URL, DEBUG_FLAGS } from "./config";
 import { Game } from "./core/Game";
+import { RULES } from "./core/rules";
+import type { DayInfo } from "./core/types";
 import { IdleNudge } from "./core/IdleNudge";
 import { Session } from "./core/Session";
 import { Settings } from "./core/Settings";
@@ -35,7 +37,13 @@ import { GameClock } from "./scenarios/GameClock";
 import { createWorldHooks } from "./scenarios/hooks";
 import { createRunnerUi } from "./scenarios/runnerUi";
 import { ScenarioRunner } from "./scenarios/ScenarioRunner";
-import { createSequences } from "./scenarios/sequences";
+import {
+  createSequences,
+  OFFICE_EXIT,
+  PANTRY_EXIT,
+  PANTRY_SEAT,
+  PANTRY_SEAT_LOOK,
+} from "./scenarios/sequences";
 import { createTutorial } from "./scenarios/tutorial";
 import type { ScenarioDef, WorldTarget } from "./scenarios/types";
 import { createCrosshair } from "./ui/crosshair";
@@ -48,6 +56,7 @@ import { createPauseMenu } from "./ui/pauseMenu";
 import { createScreenManager } from "./ui/screens";
 import { createSubtitleBar } from "./ui/subtitleBar";
 import { showWebGLError } from "./ui/webglError";
+import { createAreaSwitch } from "./world/areas";
 import { createWorld } from "./world/createWorld";
 import { freezeStaticMaterials } from "./world/OfficeBuilder";
 import { ResolutionGovernor } from "./world/ResolutionGovernor";
@@ -142,7 +151,9 @@ async function start(): Promise<void> {
 
   // ------------------------------------------------------- game logic + UI
   const scenarioDefs = scenariosJson.scenarios as unknown as ScenarioDef[];
-  const game = new Game(scenarioDefs);
+  const game = new Game(scenarioDefs, RULES, scenariosJson.days as DayInfo[]);
+  /** Day 1 is played in the office, Day 2 in the pantry; only one is switched on at a time. */
+  const areas = createAreaSwitch(world.objects);
   const session = new Session();
   const settings = new Settings(window.localStorage);
   /** Scenario timing runs on this clock, which stops while the game is paused. */
@@ -239,8 +250,9 @@ async function start(): Promise<void> {
   /** Set just before WE release the mouse, so that release is not mistaken for Esc. */
   let expectingUnlock = false;
 
-  /** INTRO and EXIT_SEQUENCE are watched, not played: no walking, no pause menu. */
-  const isCinematic = (): boolean => game.state === "INTRO" || game.state === "EXIT_SEQUENCE";
+  /** INTRO, DAY_INTRO and EXIT_SEQUENCE are watched, not played: no walking, no pause menu. */
+  const isCinematic = (): boolean =>
+    game.state === "INTRO" || game.state === "DAY_INTRO" || game.state === "EXIT_SEQUENCE";
 
   /** Frees the mouse on purpose (a panel or screen needs it), without opening the pause menu. */
   function releasePointer(): void {
@@ -256,7 +268,7 @@ async function start(): Promise<void> {
     const walking = inOffice && !isCinematic() && !game.isPaused && !overlayOpen;
     world.player.enabled = walking;
     world.interactables.enabled = walking;
-    hud.setVisible(inOffice && game.state !== "INTRO");
+    hud.setVisible(inOffice && game.state !== "INTRO" && game.state !== "DAY_INTRO");
     hud.setCompact(overlayOpen && !hudTour);
     crosshair.setVisible(inOffice && !isCinematic() && !overlayOpen);
     crosshair.setPointerLocked(world.player.isPointerLocked || pauseMenu.isOpen);
@@ -325,7 +337,8 @@ async function start(): Promise<void> {
     setHudTour: (running) => (hudTour = running),
   });
 
-  // The exit keypad, shown after the last scenario (phase EXIT_CODE).
+  // The code keypad, shown after the day's last scenario (phase EXIT_CODE):
+  // Day 1 on the wall by the exit door, Day 2 on the pantry laptop after logging in.
   let closeKeypad: (() => void) | null = null;
 
   function hideKeypad(): void {
@@ -342,11 +355,20 @@ async function start(): Promise<void> {
     }
     world.interactables.setGlowing([]);
     closeKeypad = showExitKeypad(overlayRoot, {
-      length: game.scenarios.length,
+      length: game.dayScenarios.length,
+      // The laptop asks for a login first; the door keypad does not.
+      login: game.day.exitObjectId === game.currentScenario.locationObjectId,
       submit: (code) => game.submitExitCode(code),
       onLeave: hideKeypad,
     });
     setOverlayOpen(true);
+  }
+
+  /** The object the player should use next: the scenario's object, or where the code is typed. */
+  function currentTargetId(): string {
+    return game.phase === "EXIT_CODE"
+      ? game.day.exitObjectId
+      : game.currentScenario.locationObjectId;
   }
 
   // ------------------------------------------------------------ idle nudge
@@ -354,7 +376,7 @@ async function start(): Promise<void> {
   const idleNudge = new IdleNudge({
     onNudge: () => {
       hud.setObjectivePulse(true);
-      world.interactables.setGlowing([game.currentScenario.locationObjectId]);
+      world.interactables.setGlowing([currentTargetId()]);
     },
     onClear: () => hud.setObjectivePulse(false),
   });
@@ -532,6 +554,7 @@ async function start(): Promise<void> {
     switch (to) {
       case "INTRO":
         // The player will find themselves here when the intro ends.
+        areas.show("office");
         world.player.teleport(TUTORIAL_START, TUTORIAL_LOOK_AT);
         sequences.playIntro(() => {
           if (game.state === "INTRO") {
@@ -543,9 +566,32 @@ async function start(): Promise<void> {
         sequences.setLockdownLook(true, 0);
         tutorial.start();
         break;
+      case "DAY_BREAK":
+        // The "Day 1 complete" screen covers the view; the lights return to normal behind it.
+        sequences.setLockdownLook(false, 0);
+        break;
+      case "DAY_INTRO":
+        areas.show("pantry");
+        sequences.playDayIntro(() => {
+          if (game.state === "DAY_INTRO") {
+            game.startLockdown();
+          }
+        });
+        break;
       case "LOCKDOWN": {
         sequences.setLockdownLook(true, 0);
-        const notice = scenarioDefs[game.scenarioIndex]?.activation?.notice;
+        const area = game.dayIndex === 0 ? "office" : "pantry";
+        if (areas.current !== area) {
+          // Only after a debug jump: normally the day's opening scene has moved the player.
+          areas.show(area);
+          if (area === "pantry") {
+            world.player.teleport(PANTRY_SEAT, PANTRY_SEAT_LOOK);
+          } else {
+            world.player.teleport(TUTORIAL_START, TUTORIAL_LOOK_AT);
+          }
+        }
+        const current = scenarioDefs.find((scenario) => scenario.id === game.currentScenario.id);
+        const notice = current?.activation?.notice;
         if (notice) {
           hud.showNotice(notice, 6); // "New email from IT Helpdesk"
         }
@@ -557,11 +603,14 @@ async function start(): Promise<void> {
         break;
       case "EXIT_SEQUENCE":
         announce(text.pa.lifted);
-        sequences.playExit(() => {
-          if (game.state === "EXIT_SEQUENCE") {
-            game.finishExitSequence();
-          }
-        });
+        sequences.playExit(
+          () => {
+            if (game.state === "EXIT_SEQUENCE") {
+              game.finishExitSequence();
+            }
+          },
+          game.dayIndex === 0 ? OFFICE_EXIT : PANTRY_EXIT,
+        );
         break;
     }
   });
@@ -578,9 +627,15 @@ async function start(): Promise<void> {
       world.interactables.setGlowing([game.currentScenario.locationObjectId]);
       glowTimer = window.setTimeout(() => world.interactables.setGlowing([]), TARGET_GLOW_MS);
     } else if (phase === "EXIT_CODE") {
-      // The runner is still closing its panels, so open the keypad just after.
-      world.interactables.setGlowing([game.currentScenario.locationObjectId]);
-      window.setTimeout(openKeypad, 0);
+      world.interactables.setGlowing([game.day.exitObjectId]);
+      if (game.day.exitObjectId === game.currentScenario.locationObjectId) {
+        // Day 2: the code is typed on the laptop that is already open.
+        // The runner is still closing its panels, so open the keypad just after.
+        window.setTimeout(openKeypad, 0);
+      } else {
+        // Day 1: walk to the keypad by the exit door.
+        hud.showNotice(text.hud.exitCodeNotice, INSTRUCTION_SECONDS);
+      }
     } else {
       world.interactables.setGlowing([]);
     }
@@ -588,6 +643,7 @@ async function start(): Promise<void> {
   // "Play again": put the office back as it was (USB drive on the floor, NPCs gone),
   // using each hook's own "abandoned" clean-up (Section 8.9, Replay).
   game.events.on("replay", () => {
+    areas.show("office");
     setWorldTargets([]);
     world.interactables.setGlowing([]);
     for (const scenario of scenarioDefs) {
@@ -669,7 +725,8 @@ async function start(): Promise<void> {
           phase: game.phase,
           scenario: game.currentScenario.id,
           digits: game.scoring.digits,
-          xp: game.scoring.xp,
+          day: game.day.day,
+          xp: game.totalXp,
           breaches: game.scoring.breaches,
           timeLeft: Math.round(game.timer.timeLeft),
           paused: game.isPaused,

@@ -6,15 +6,15 @@
  * the unit tests can use small custom values.
  */
 export interface Rules {
-  /** Lockdown countdown, in seconds (20:00). */
+  /** Lockdown countdown for EACH day, in seconds (10:00). */
   timerSeconds: number;
-  /** The timer turns red and the PA warns at this many seconds left (3:00). */
+  /** The timer turns red and the PA warns at this many seconds left (2:00). */
   warningSeconds: number;
-  /** Number of Breach Meter slots. Filling the last one ends the game. */
+  /** Breach Meter slots per day. Filling the last one ends that day's lockdown. */
   maxBreaches: number;
   /** Seconds lost for an unsafe choice. */
   breachPenaltySeconds: number;
-  /** Hints available per game. */
+  /** Hints available per day. */
   hints: number;
   /** Seconds each hint costs. */
   hintCostSeconds: number;
@@ -27,19 +27,24 @@ export interface Rules {
     /** Partly safe, after an unsafe choice in the same scenario. */
     retryPartly: number;
   };
-  /** "Speed Escaper" needs MORE than this many seconds left at the exit (8:00). */
+  /** "Speed Escaper" needs MORE than this many seconds left at the exit on EVERY day (4:00). */
   speedBadgeSeconds: number;
 }
 
+/**
+ * The game is played over two days of three scenarios each, so the timer, the
+ * Breach Meter and the hints are per day (halved from the original single
+ * 20-minute, six-scenario lockdown). XP and badges add up over both days.
+ */
 export const RULES: Rules = {
-  timerSeconds: 20 * 60,
-  warningSeconds: 3 * 60,
-  maxBreaches: 3,
+  timerSeconds: 10 * 60,
+  warningSeconds: 2 * 60,
+  maxBreaches: 2,
   breachPenaltySeconds: 60,
-  hints: 3,
+  hints: 2,
   hintCostSeconds: 30,
   xp: { safe: 100, partly: 50, retrySafe: 50, retryPartly: 25 },
-  speedBadgeSeconds: 8 * 60,
+  speedBadgeSeconds: 4 * 60,
 };
 
 /** IDs of the three bonus badges. Their display names are in src/data/text.json. */

@@ -1,7 +1,7 @@
 /**
  * hud.ts — the heads-up display (CLAUDE.md Section 6, "HUD"):
  *
- *   top left     lockdown timer, exit code (6 slots), objective card underneath
+ *   top left     lockdown timer, the day's exit code (3 slots), objective card underneath
  *   top right    Breach Meter (3 bars) and XP
  *   bottom right hint button
  *   bottom left  controls strip
@@ -47,7 +47,7 @@ export function createHud(uiRoot: HTMLElement): Hud {
 
   const statusPanel = el("div", "hud-panel hud-status");
   const timerBlock = el("div", "hud-block");
-  const timerValue = el("div", "hud-timer", "20:00");
+  const timerValue = el("div", "hud-timer", "10:00");
   timerValue.setAttribute("role", "timer");
   timerBlock.append(el("div", "hud-label", text.hud.timerLabel), timerValue);
 
@@ -178,12 +178,15 @@ export function createHud(uiRoot: HTMLElement): Hud {
       if (snapshot.state === "LOCKDOWN") {
         setText(
           objectiveTitle,
-          fill(text.hud.objective, { n: snapshot.scenarioNumber, total: snapshot.scenarioCount }),
+          fill(text.hud.objective, {
+            day: snapshot.day,
+            n: snapshot.scenarioNumber,
+            total: snapshot.scenarioCount,
+          }),
         );
-        setText(
-          objectiveText,
-          snapshot.phase === "EXIT_CODE" ? text.hud.exitCodeObjective : snapshot.objectiveText,
-        );
+        const exitText =
+          snapshot.day === 1 ? text.hud.exitCodeObjective : text.hud.exitCodeObjectiveDay2;
+        setText(objectiveText, snapshot.phase === "EXIT_CODE" ? exitText : snapshot.objectiveText);
         objective.hidden = false;
       } else if (snapshot.state === "TUTORIAL") {
         setText(objectiveTitle, text.hud.tutorialObjectiveTitle);
