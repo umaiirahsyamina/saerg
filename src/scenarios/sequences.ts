@@ -46,12 +46,12 @@ export interface Sequences {
 
 // ---- Intro staging (room coordinates, see assets.json) ----
 /** The player's eyes when seated at the desk. */
-const SEAT_VIEW = new Vector3(-3.05, 1.25, -0.95);
-/** Where Aina stands while talking: in the gap beside the player's cubicle. */
-const AINA_SPOT: [number, number] = [-1.45, 0.15];
-/** Aina's way out: down the aisle to the exit door. */
+const SEAT_VIEW = new Vector3(-1.05, 1.25, 0.5);
+/** Where Aina stands while talking: in the corridor beside the player's cubicle. */
+const AINA_SPOT: [number, number] = [0.05, 1.5];
+/** Aina's way out: down the corridor between the desk pods to the exit door. */
 const AINA_EXIT: [number, number][] = [
-  [-0.3, 0.1],
+  [0, -1.0],
   [0, -3.5],
 ];
 const AINA_WALK_MS = 4200;

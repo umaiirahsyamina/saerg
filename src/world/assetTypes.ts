@@ -46,7 +46,7 @@ export interface ObjectDef {
   /** This ID is just another name for an existing object. */
   aliasOf?: string;
   /** Simple geometry made in code. */
-  builtin?: "phone" | "poster" | "marker";
+  builtin?: "phone" | "poster" | "marker" | "board" | "extinguisher" | "aircon";
   /** Labelled box. */
   placeholder?: PlaceholderDef;
 
@@ -80,8 +80,15 @@ export interface ObjectDef {
   // ---- Only for builtin "poster" ----
   /** Key in the "textures" table. */
   texture?: string;
-  /** [width, height] in metres. */
+  /** [width, height] in metres (poster and board). */
   size?: [number, number];
+
+  // ---- Only for builtin "board" ----
+  boardStyle?: "whiteboard" | "noticeboard" | "picture" | "sign";
+  /** Text on a whiteboard or sign, top to bottom. The first line is the heading. */
+  lines?: string[];
+  /** Which design a "picture" board shows: 1, 2 or 3. */
+  variant?: number;
 }
 
 /** Which animation file to use for each NPC action. Values are keys in "models". */

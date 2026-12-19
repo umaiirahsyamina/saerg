@@ -16,21 +16,21 @@ import type { World } from "../../world/createWorld";
 import type { ScenarioHook } from "./index";
 
 /** Floor points [x, z] in room coordinates (see assets.json). */
-const START: [number, number] = [0.6, 1.2];
-/** Through the gap between the cubicles to just behind the player's chair. */
+const START: [number, number] = [0, -3.3]; // by the exit door, at the end of the corridor
+/** Up the corridor between the desk pods to just behind the player's chair. */
 const TO_THE_CHAIR: [number, number][] = [
-  [-1.1, 0.05],
-  [-2.95, -0.1],
+  [0, -1.5],
+  [-0.25, 0.5],
 ];
-const STEPPED_BACK: [number, number] = [-2.1, 0.25];
+const STEPPED_BACK: [number, number] = [0.15, 1.7];
 const AWAY: [number, number][] = [
-  [-1.1, 0.05],
+  [0, -1.5],
   [0.4, -3.3],
 ];
 /** The player's monitor, which Daniel looks at. */
-const MONITOR = new Vector3(-2.98, 1.0, -1.55);
+const MONITOR = new Vector3(-1.66, 1.08, 0.48);
 /** Daniel's eye position when he stands behind the chair. */
-const DANIEL_EYES = new Vector3(-2.95, 1.66, -0.42);
+const DANIEL_EYES = new Vector3(-0.25, 1.66, 0.5);
 
 const WALK_SPEED = 1.4;
 

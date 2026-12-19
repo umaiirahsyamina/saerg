@@ -13,12 +13,19 @@ import type { World } from "../../world/createWorld";
 import type { ScenarioHook } from "./index";
 
 /** Floor points [x, z] in room coordinates (see assets.json). */
-const START: [number, number] = [0.3, -0.8]; // in the aisle, out of the way
-const BY_THE_DOOR: [number, number] = [0.25, 2.5]; // beside the player at the badge reader
+const START: [number, number] = [0, -1.5]; // in the corridor between the desk pods
+/** Up the corridor to beside the player at the badge reader. */
+const TO_THE_DOOR: [number, number][] = [
+  [0, 2.9],
+  [0.6, 3.2],
+];
+const BY_THE_DOOR = TO_THE_DOOR[TO_THE_DOOR.length - 1];
 const THROUGH_THE_DOOR: [number, number] = [0, 3.75];
+/** Back down the corridor to the exit door. */
 const AWAY: [number, number][] = [
-  [0.2, 0.0],
-  [0.2, -3.5],
+  [0, 2.9],
+  [0, -1.5],
+  [0.3, -3.5],
 ];
 
 const WALK_SPEED = 1.4;
@@ -63,7 +70,7 @@ export function createTailgatingHook(world: World): ScenarioHook {
           flashReader();
           courier.setVisible(true);
           courier.placeAt(START[0], START[1], 0);
-          void courier.walkTo([BY_THE_DOOR], WALK_SPEED).then(facePlayer);
+          void courier.walkTo(TO_THE_DOOR, WALK_SPEED).then(facePlayer);
         } else if (event.nodeId === "asked" && !courier.root.isEnabled()) {
           // Retrying from the second set of options: he is still standing there.
           courier.setVisible(true);

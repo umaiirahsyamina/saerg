@@ -77,8 +77,8 @@ const GOVERNOR_INTERVAL_MS = 1000;
 const ESCAPE_GUARD_MS = 300;
 
 /** Where the player stands when the tutorial begins: in the aisle, looking towards the desk. */
-const TUTORIAL_START = new Vector3(0, 0, -2.6);
-const TUTORIAL_LOOK_AT = new Vector3(-2.9, 1.1, -1.2);
+const TUTORIAL_START = new Vector3(0, 0, -2.2);
+const TUTORIAL_LOOK_AT = new Vector3(-1.66, 1.0, 0.48);
 
 /** Looks up an element by id and stops with a clear error if index.html is missing it. */
 function getRequiredElement<T extends HTMLElement>(id: string): T {

@@ -23,7 +23,15 @@ import type { Scene } from "@babylonjs/core/scene";
 import type { ModelLibrary } from "./AssetLoader";
 import { assetUrl } from "./AssetLoader";
 import type { AssetsFile, ObjectDef, Region, Vec3Tuple } from "./assetTypes";
-import { createMarker, createPhone, createPlaceholderBox, createPoster } from "./builtins";
+import {
+  createAirConditioner,
+  createBoard,
+  createExtinguisher,
+  createMarker,
+  createPhone,
+  createPlaceholderBox,
+  createPoster,
+} from "./builtins";
 
 /** An object after it has been placed in the scene. */
 export interface PlacedObject {
@@ -153,6 +161,19 @@ function placeBuiltin(def: ObjectDef, assets: AssetsFile, scene: Scene): PlacedO
     holder = createPhone(def.id, scene);
   } else if (def.builtin === "marker") {
     holder = createMarker(def.id, scene);
+  } else if (def.builtin === "board") {
+    holder = createBoard(
+      def.id,
+      def.boardStyle ?? "whiteboard",
+      def.size ?? [1.6, 0.9],
+      def.lines ?? [],
+      scene,
+      def.variant,
+    );
+  } else if (def.builtin === "aircon") {
+    holder = createAirConditioner(def.id, scene);
+  } else if (def.builtin === "extinguisher") {
+    holder = createExtinguisher(def.id, scene);
   } else if (def.builtin === "poster") {
     const file = def.texture ? assets.textures[def.texture] : undefined;
     const url = file ? assetUrl(assets.paths.textures, file) : undefined;

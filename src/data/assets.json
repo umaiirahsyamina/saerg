@@ -1,7 +1,7 @@
 {
   "_readme": [
     "Maps every logical ID from CLAUDE.md Section 4 to a file and a place in the office.",
-    "Room coordinates: the room is centred on (0,0). x runs west(-4) to east(+4), z runs south(-4, exit door) to north(+4, server-room door), y is up. Units are metres.",
+    "Room coordinates: the room is centred on (0,0). x runs west(-4) to east(+4), z runs south(-4, exit door) to north(+4, server-room door), y is up. Units are metres. Two 4-desk pods (each two cubicle pairs back to back) stand at x = -2 and x = +2, with a corridor between them along x = 0 from the exit door to the server-room door.",
     "position = where the object goes. rotation = degrees around [x, y, z]. fitSize = scale the model so its largest side is this many metres.",
     "region = keep only the parts of a model that sit inside this box (measured in the model's own coordinates).",
     "nodes = keep only parts whose node name matches this pattern. partOf = this ID is a piece of another object.",
@@ -62,7 +62,7 @@
     },
     {
       "id": "playerDesk",
-      "description": "Two-person cubicle from the office kit. The player's workstation is the north half",
+      "description": "Two-person cubicle from the office kit: north half of the west desk pod. The player's desk is the one on the east side of its divider, facing west, with its back to the corridor between the two pods",
       "model": "officeKit",
       "region": {
         "minX": -6.5,
@@ -71,15 +71,15 @@
         "maxZ": 5.9
       },
       "anchor": [-4.93, 0, 3.11],
-      "position": [-3.98, 0, -1.9],
-      "rotation": [0, 90, 0],
+      "position": [-2.0, 0, 0.05],
+      "rotation": [0, 0, 0],
       "collide": true
     },
     {
       "id": "laptop",
       "description": "The player's computer (the kit has a desktop PC, not a laptop)",
       "partOf": "playerDesk",
-      "nodes": "^(Monitor_002\\.001|PC_004\\.00[12])_",
+      "nodes": "^(Monitor\\.002|PC\\.002|PC_004\\.003)_",
       "interact": {
         "prompt": "Use computer"
       }
@@ -93,14 +93,14 @@
       "id": "chair",
       "description": "The player's chair",
       "partOf": "playerDesk",
-      "nodes": "^Chair 1\\.002_"
+      "nodes": "^Chair 1\\.003_"
     },
     {
       "id": "smartphone",
       "description": "Simple low-poly phone built in code, lying on the player's desk",
       "builtin": "phone",
-      "position": [-3.33, 0.735, -1.33],
-      "rotation": [0, 70, 0],
+      "position": [-1.32, 0.735, 0.86],
+      "rotation": [0, 0, 0],
       "movable": true,
       "interact": {
         "prompt": "Check phone",
@@ -108,8 +108,8 @@
       }
     },
     {
-      "id": "deskWestNorth",
-      "description": "Decoration: second cubicle pair on the west wall",
+      "id": "deskWestPodSouth",
+      "description": "Decoration: cubicle pair, south half of the west desk pod (turned to face the north half)",
       "model": "officeKit",
       "region": {
         "minX": -6.5,
@@ -118,13 +118,13 @@
         "maxZ": 5.9
       },
       "anchor": [-4.93, 0, 3.11],
-      "position": [-3.98, 0, 1.9],
-      "rotation": [0, 90, 0],
+      "position": [-2.0, 0, -0.05],
+      "rotation": [0, 180, 0],
       "collide": true
     },
     {
-      "id": "deskEast",
-      "description": "Decoration: cubicle pair on the east wall",
+      "id": "deskEastPodNorth",
+      "description": "Decoration: cubicle pair, north half of the east desk pod",
       "model": "officeKit",
       "region": {
         "minX": -6.5,
@@ -133,8 +133,23 @@
         "maxZ": 5.9
       },
       "anchor": [-4.93, 0, 3.11],
-      "position": [3.98, 0, -1.9],
-      "rotation": [0, -90, 0],
+      "position": [2.0, 0, 0.05],
+      "rotation": [0, 0, 0],
+      "collide": true
+    },
+    {
+      "id": "deskEastPodSouth",
+      "description": "Decoration: cubicle pair, south half of the east desk pod",
+      "model": "officeKit",
+      "region": {
+        "minX": -6.5,
+        "maxX": -3.3,
+        "minZ": 3.05,
+        "maxZ": 5.9
+      },
+      "anchor": [-4.93, 0, 3.11],
+      "position": [2.0, 0, -0.05],
+      "rotation": [0, 180, 0],
       "collide": true
     },
     {
@@ -179,11 +194,11 @@
     },
     {
       "id": "printer",
-      "description": "Shared printer against the east wall",
+      "description": "Shared printer against the south wall, east of the exit door",
       "model": "printer",
       "fitSize": 1.25,
-      "position": [3.62, 0, 1.5],
-      "rotation": [0, -90, 0],
+      "position": [2.75, 0, -3.5],
+      "rotation": [0, 0, 0],
       "collide": true,
       "interact": {
         "prompt": "Printer"
@@ -194,7 +209,7 @@
       "description": "USB drive on the floor by the printer",
       "model": "usbDrive",
       "fitSize": 0.14,
-      "position": [2.75, 0.035, 2.2],
+      "position": [1.95, 0.035, -2.95],
       "rotation": [0, 35, 0],
       "movable": true,
       "interact": {
@@ -206,7 +221,7 @@
       "id": "usbSpot",
       "description": "The spot on the floor where the USB drive was found. Hidden until the player is carrying the drive",
       "builtin": "marker",
-      "position": [2.75, 0.032, 2.2],
+      "position": [1.95, 0.032, -2.95],
       "movable": true,
       "hidden": true,
       "interact": {
@@ -283,6 +298,155 @@
       "size": [0.85, 1.2],
       "position": [-2.7, 1.75, 3.98],
       "rotation": [0, 0, 0]
+    },
+    {
+      "id": "plantSouthWest",
+      "description": "Decoration: tall pot plant in the south-west corner",
+      "model": "officeKit",
+      "nodes": "^Pot\\.002_",
+      "fitSize": 1.15,
+      "position": [-3.55, 0, -3.55],
+      "collide": true
+    },
+    {
+      "id": "plantNorthWest",
+      "description": "Decoration: tall pot plant in the north-west corner",
+      "model": "officeKit",
+      "nodes": "^Pot\\.002_",
+      "fitSize": 1.15,
+      "position": [-3.55, 0, 3.55],
+      "collide": true
+    },
+    {
+      "id": "plantSouthEast",
+      "description": "Decoration: tall pot plant in the south-east corner, beside the printer",
+      "model": "officeKit",
+      "nodes": "^Pot\\.002_",
+      "fitSize": 1.15,
+      "position": [3.62, 0, -3.6],
+      "collide": true
+    },
+    {
+      "id": "printerBin",
+      "description": "Decoration: waste-paper bin beside the printer",
+      "model": "officeKit",
+      "nodes": "^Trash can\\.003_",
+      "position": [1.75, 0, -3.65],
+      "collide": true
+    },
+    {
+      "id": "whiteboard",
+      "description": "Decoration: whiteboard on the west wall, above the west desk pod",
+      "builtin": "board",
+      "boardStyle": "whiteboard",
+      "size": [2.0, 1.0],
+      "lines": [
+        "WEEKLY PLAN",
+        "Mon  Sprint planning 10:00",
+        "Wed  Client demo (Aina)",
+        "Fri  Server room maintenance",
+        "Welcome to the team, new interns!"
+      ],
+      "position": [-3.97, 1.85, 0],
+      "rotation": [0, -90, 0]
+    },
+    {
+      "id": "noticeboard",
+      "description": "Decoration: cork noticeboard on the east wall, above the east desk pod",
+      "builtin": "board",
+      "boardStyle": "noticeboard",
+      "size": [1.4, 0.9],
+      "position": [3.97, 1.85, 0],
+      "rotation": [0, 90, 0]
+    },
+    {
+      "id": "wallClock",
+      "description": "Decoration: wall clock from the office kit, on the north wall east of the server-room door",
+      "model": "officeKit",
+      "nodes": "^(Clock|Center Piece|Hour Arm|Minute Arm)\\.001_",
+      "anchor": "center",
+      "fitSize": 0.38,
+      "position": [2.6, 2.35, 3.95],
+      "rotation": [0, -90, 90]
+    },
+    {
+      "id": "serverRoomSign",
+      "description": "Decoration: sign above the server-room door",
+      "builtin": "board",
+      "boardStyle": "sign",
+      "size": [1.2, 0.32],
+      "lines": ["SERVER ROOM", "Authorised staff only"],
+      "position": [0, 2.55, 3.97],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "fireExtinguisher",
+      "description": "Decoration: fire extinguisher on the north wall, under the 997 poster",
+      "builtin": "extinguisher",
+      "position": [-2.55, 0.3, 3.985],
+      "rotation": [0, 0, 0]
+    },
+    {
+      "id": "pictureSouth",
+      "description": "Decoration: framed print on the south wall",
+      "builtin": "board",
+      "boardStyle": "picture",
+      "variant": 2,
+      "size": [0.7, 0.9],
+      "position": [-2.7, 1.7, -3.97],
+      "rotation": [0, 180, 0]
+    },
+    {
+      "id": "pictureEastSouth",
+      "description": "Decoration: framed print on the east wall",
+      "builtin": "board",
+      "boardStyle": "picture",
+      "variant": 1,
+      "size": [0.8, 0.6],
+      "position": [3.97, 1.75, -2.3],
+      "rotation": [0, 90, 0]
+    },
+    {
+      "id": "pictureEastNorth",
+      "description": "Decoration: framed print on the east wall",
+      "builtin": "board",
+      "boardStyle": "picture",
+      "variant": 3,
+      "size": [0.6, 0.6],
+      "position": [3.97, 1.75, 2.2],
+      "rotation": [0, 90, 0]
+    },
+    {
+      "id": "parcelsLarge",
+      "description": "Decoration: delivered parcel waiting by the south wall",
+      "model": "parcelBox",
+      "fitSize": 0.5,
+      "position": [-2.75, 0, -3.6],
+      "rotation": [0, 10, 0],
+      "collide": true
+    },
+    {
+      "id": "parcelsSmall",
+      "description": "Decoration: a second, smaller parcel",
+      "model": "parcelBox",
+      "fitSize": 0.38,
+      "position": [-2.2, 0, -3.62],
+      "rotation": [0, -25, 0],
+      "collide": true
+    },
+    {
+      "id": "airConWest",
+      "description": "Decoration: wall-mounted air conditioner on the west wall, above the whiteboard",
+      "builtin": "aircon",
+      "position": [-3.98, 2.75, 0],
+      "rotation": [0, -90, 0]
+    },
+    {
+      "id": "airConEast",
+      "description": "Decoration: wall-mounted air conditioner on the east wall, above the noticeboard",
+      "builtin": "aircon",
+      "position": [3.98, 2.75, 0],
+      "rotation": [0, 90, 0]
     }
   ],
   "npcs": [
@@ -295,7 +459,7 @@
         "walk": "animWalkF",
         "talk": "animTalkF"
       },
-      "position": [-1.9, 0, 0],
+      "position": [0.05, 0, 1.5],
       "rotationY": 215
     },
     {
@@ -307,7 +471,7 @@
         "walk": "animWalkM",
         "talk": "animTalkM"
       },
-      "position": [0.6, 0, 1.2],
+      "position": [0, 0, -3.3],
       "rotationY": 200
     },
     {
@@ -319,7 +483,7 @@
         "walk": "animWalkM",
         "talk": "animTalkM"
       },
-      "position": [0.3, 0, -0.8],
+      "position": [0, 0, -1.5],
       "rotationY": 0,
       "tint": [
         {
