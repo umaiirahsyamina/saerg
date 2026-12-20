@@ -5,7 +5,8 @@
  *   - the badge reader flashes green when the player taps their badge,
  *   - the courier walks up the aisle carrying a parcel and stops by the player,
  *   - "Refuse": he walks off quickly,
- *   - "Hold the door": he walks to the door and goes through.
+ *   - "Hold the door": the animated consequence (consequences/tailgating.ts)
+ *     walks him through the door, so this hook leaves him where he stands.
  */
 import { Color3 } from "@babylonjs/core/Maths/math.color";
 
@@ -13,16 +14,16 @@ import type { World } from "../../world/createWorld";
 import type { ScenarioHook } from "./index";
 
 /** Floor points [x, z] in room coordinates (see assets.json). */
-const START: [number, number] = [0, -1.5]; // in the corridor between the desk pods
+export const START: [number, number] = [0, -1.5]; // in the corridor between the desk pods
 /** Up the corridor to beside the player at the badge reader. */
-const TO_THE_DOOR: [number, number][] = [
+export const TO_THE_DOOR: [number, number][] = [
   [0, 2.9],
   [0.6, 3.2],
 ];
-const BY_THE_DOOR = TO_THE_DOOR[TO_THE_DOOR.length - 1];
-const THROUGH_THE_DOOR: [number, number] = [0, 3.75];
+export const BY_THE_DOOR = TO_THE_DOOR[TO_THE_DOOR.length - 1];
+export const THROUGH_THE_DOOR: [number, number] = [0, 3.75];
 /** Back down the corridor to the exit door. */
-const AWAY: [number, number][] = [
+export const AWAY: [number, number][] = [
   [0, 2.9],
   [0, -1.5],
   [0.3, -3.5],
@@ -82,8 +83,6 @@ export function createTailgatingHook(world: World): ScenarioHook {
         if (event.optionId.startsWith("refuse")) {
           // "Okay, okay, no need to call anyone." He hurries off.
           void courier.walkTo(AWAY, HURRY_SPEED).then(() => courier.setVisible(false));
-        } else if (event.optionId.startsWith("hold")) {
-          void courier.walkTo([THROUGH_THE_DOOR], WALK_SPEED).then(() => courier.setVisible(false));
         }
         break;
       case "finished":

@@ -4,7 +4,8 @@
  *
  *   - Daniel comes in through the pantry door and stands close behind the player's stool,
  *   - a short CAMERA CUT shows the screen from his eye line: what he can see,
- *   - "Step back": he moves away; "Type anyway": he has what he came for and leaves.
+ *   - "Step back": he moves away; "Type anyway": the animated consequence
+ *     (consequences/shoulderSurfing.ts) shows his view and walks him out.
  *
  * The pantry has no window behind the bar, so the "reflection in the window" from
  * the specification is not shown; the cut shows his line of sight only.
@@ -16,22 +17,22 @@ import type { World } from "../../world/createWorld";
 import type { ScenarioHook } from "./index";
 
 /** Floor points [x, z] in world coordinates (the pantry is around x = 20, see assets.json). */
-const START: [number, number] = [22.6, 1.2]; // by the fridge-side corner, as if from the coffee machine
+export const START: [number, number] = [22.6, 1.2]; // by the fridge-side corner, as if from the coffee machine
 /** Across the pantry to just behind the player's stool at the breakfast bar. */
-const TO_THE_CHAIR: [number, number][] = [
+export const TO_THE_CHAIR: [number, number][] = [
   [21.9, -0.3],
   [21.45, -1.15],
 ];
-const STEPPED_BACK: [number, number] = [22.3, 0.2];
-const AWAY: [number, number][] = [
+export const STEPPED_BACK: [number, number] = [22.3, 0.2];
+export const AWAY: [number, number][] = [
   [21.9, -0.9],
   [21.5, -1.95], // out through the pantry door
 ];
 /** The laptop screen on the bar, which Daniel looks at. */
-const MONITOR = new Vector3(20.15, 1.0, -1.6);
+export const MONITOR = new Vector3(20.15, 1.0, -1.6);
 /** Daniel's eye position when he stands behind the stool. */
 // (A little in front of where he stands, so the camera is not inside his own head.)
-const DANIEL_EYES = new Vector3(21.15, 1.62, -1.26);
+export const DANIEL_EYES = new Vector3(21.15, 1.62, -1.26);
 
 const WALK_SPEED = 1.4;
 
@@ -83,8 +84,6 @@ export function createShoulderSurfingHook(world: World): ScenarioHook {
       case "option":
         if (event.optionId === "step-back") {
           void daniel.walkTo([STEPPED_BACK], WALK_SPEED);
-        } else if (event.optionId === "type-anyway") {
-          void daniel.walkTo(AWAY, WALK_SPEED).then(() => daniel.setVisible(false));
         }
         break;
       case "finished":

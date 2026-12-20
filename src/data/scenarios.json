@@ -184,18 +184,28 @@
       },
       "consequences": {
         "takeover": {
-          "kind": "glitch",
           "title": "nexora-staff-login.co",
-          "steps": [
+          "beats": [
             {
-              "text": "Your email and password were sent to the attacker."
+              "action": "passwordFlies",
+              "ms": 2500,
+              "caption": "Your email and password fly straight to the attacker.",
+              "value": "intern@nexora.com.my",
+              "detail": "nexora-staff-login.co|Unknown device"
             },
             {
-              "text": "New login to your account from an unknown device."
+              "action": "inboxSpread",
+              "ms": 3000,
+              "caption": "From your account, the same email goes out to 40 colleagues.",
+              "value": "40",
+              "detail": "URGENT: Re-verify your account before lockdown or lose access"
             },
             {
-              "text": "The same email is sent from your account to 40 colleagues.",
-              "value": "40"
+              "action": "accountTakenOver",
+              "ms": 2500,
+              "caption": "The attacker changes your password. You are locked out.",
+              "value": "Password changed",
+              "detail": "You have been signed out of NexMail."
             }
           ],
           "message": "Your account was taken over."
@@ -325,20 +335,31 @@
       },
       "consequences": {
         "ransomware": {
-          "kind": "ransom",
           "title": "Bonus_2026.xlsx.exe",
-          "steps": [
+          "beats": [
             {
-              "value": "Running…",
-              "text": "The file opens. It is a program, not a spreadsheet."
+              "action": "fileOpens",
+              "ms": 2000,
+              "caption": "The \"spreadsheet\" ends in .exe. It is a program, and it runs.",
+              "value": "Bonus_2026.xlsx|.exe"
             },
             {
-              "value": "Encrypting…",
-              "text": "Your documents are being locked, one by one."
+              "action": "filesLock",
+              "ms": 2000,
+              "caption": "Your documents are locked, one by one.",
+              "value": "Onboarding_Form.docx|Timesheet.xlsx|Handbook.pdf|Notes.txt|Photos.zip|Slides.pptx"
             },
             {
+              "action": "monitorsTurnRed",
+              "ms": 2500,
+              "caption": "It spreads over the office network to the other computers."
+            },
+            {
+              "action": "ransomNote",
+              "ms": 2000,
+              "caption": "A ransom note demands payment before the countdown ends.",
               "value": "47:59:59",
-              "text": "A ransom note fills the screen, with a countdown."
+              "detail": "Your files are encrypted. Pay to get them back."
             }
           ],
           "message": "Your files are locked."
@@ -493,20 +514,26 @@
       },
       "consequences": {
         "theft": {
-          "kind": "cctv",
           "title": "CCTV replay · Server room",
-          "steps": [
+          "beats": [
             {
+              "action": "walksIn",
+              "ms": 3000,
+              "caption": "The courier walks into the server room behind you."
+            },
+            {
+              "action": "cctvReplay",
+              "ms": 2500,
+              "caption": "Inside, he puts a laptop and a hard drive into his box.",
               "value": "17:14:02",
-              "text": "The courier walks into the server room behind you."
+              "detail": "CAM 03 · SERVER ROOM DOOR|REC"
             },
             {
-              "value": "17:15:40",
-              "text": "He puts a laptop and a hard drive into one of his boxes."
-            },
-            {
+              "action": "walksOut",
+              "ms": 3000,
+              "caption": "He walks out with them. Nobody stops him.",
               "value": "17:16:15",
-              "text": "He walks out with them."
+              "detail": "CAM 03 · SERVER ROOM DOOR|REC"
             }
           ],
           "message": "Equipment was stolen from the server room."
@@ -681,27 +708,27 @@
       },
       "consequences": {
         "deposits": {
-          "kind": "balance",
           "title": "Your bank balance",
-          "steps": [
+          "beats": [
             {
-              "text": "Before the chat.",
+              "action": "balanceDrains",
+              "ms": 3000,
+              "caption": "Every \"task\" needs one more deposit before you can withdraw.",
+              "value": "1400|1300|1000",
+              "detail": "VIP deposit received! Your RM800 is on the way.|Withdrawal blocked. Pay RM300 to unlock it.|One more deposit to withdraw: RM1,000."
+            },
+            {
+              "action": "balanceZero",
+              "ms": 2000,
+              "caption": "The last RM1,000 goes too. Then the number stops replying.",
+              "value": "0",
+              "detail": "Message not delivered"
+            },
+            {
+              "action": "totalLost",
+              "ms": 2500,
+              "caption": "None of the \"earnings\" were ever real.",
               "value": "RM1,400"
-            },
-            {
-              "text": "You pay the RM100 registration deposit.",
-              "value": "RM1,300"
-            },
-            {
-              "text": "A new task needs a RM300 deposit before you can withdraw.",
-              "value": "RM1,000"
-            },
-            {
-              "text": "A final task needs RM1,000 to release everything.",
-              "value": "RM0"
-            },
-            {
-              "text": "The number stops replying."
             }
           ],
           "message": "You've lost RM1,400."
@@ -941,20 +968,27 @@
       },
       "consequences": {
         "transfer": {
-          "kind": "flow",
           "title": "Where the money went",
-          "steps": [
+          "beats": [
             {
-              "text": "RM18,400 leaves your savings.",
-              "value": "Your account"
+              "action": "moneyLeaves",
+              "ms": 2500,
+              "caption": "RM18,400 leaves your savings.",
+              "value": "18400",
+              "detail": "Your savings"
             },
             {
-              "text": "It is split across three accounts held by other people.",
-              "value": "Mule accounts"
+              "action": "muleSplit",
+              "ms": 3000,
+              "caption": "It splits across three mule accounts, then joins again in a crypto wallet.",
+              "value": "RM6,200|RM6,100|RM6,100",
+              "detail": "Mule account 1|Mule account 2|Mule account 3|Crypto wallet"
             },
             {
-              "text": "It is converted and sent abroad within minutes.",
-              "value": "Crypto wallet"
+              "action": "howFast",
+              "ms": 2500,
+              "caption": "The whole trip takes about four minutes, faster than most people call the bank.",
+              "value": "4 minutes"
             }
           ],
           "message": "RM18,400 is gone."
@@ -1076,20 +1110,26 @@
       },
       "consequences": {
         "watched": {
-          "kind": "cctv",
           "title": "What Daniel saw",
-          "steps": [
+          "beats": [
             {
-              "value": "Your screen",
-              "text": "Your username is in plain view from where he stands."
+              "action": "danielsView",
+              "ms": 3000,
+              "caption": "From where he stood, Daniel saw every key you pressed.",
+              "value": "nexora@2026",
+              "detail": "intern"
             },
             {
-              "value": "Your keyboard",
-              "text": "He watches your fingers as you type the password."
+              "action": "danielLeaves",
+              "ms": 3000,
+              "caption": "He walks out of the pantry with your password."
             },
             {
-              "value": "Later",
-              "text": "He logs in as you from another desk."
+              "action": "newSignIn",
+              "ms": 2500,
+              "caption": "Later, someone signs in as you from another desk.",
+              "value": "New sign-in to your account from another device.",
+              "detail": "Today, 1:07 pm · Desk 4-12, Finance"
             }
           ],
           "message": "Your password is no longer only yours."

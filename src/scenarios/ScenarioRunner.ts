@@ -363,7 +363,12 @@ export class ScenarioRunner {
         scenarioId: run.scenario.id,
         consequenceId: option.consequenceId,
       });
-      this.closePanel = this.ui.showConsequence(consequence, this.wait, () => {
+      const request = {
+        scenarioId: run.scenario.id,
+        consequenceId: option.consequenceId,
+        consequence,
+      };
+      this.closePanel = this.ui.showConsequence(request, () => {
         this.closePanel = null;
         this.game.finishConsequence();
         this.debrief(run, result, option);

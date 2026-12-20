@@ -27,6 +27,8 @@
  *   voice:ID           play one voice line with its subtitle, e.g. voice:RAH_02
  *   voices             play all 33 voice lines in order
  *   voicecheck         load every voice file and note its length (body data-voicecheck)
+ *   consequence:ID     play a scenario's animated consequence on its own, e.g. consequence:baiting
+ *                      (no breach is added; Day 2 scenarios switch to the pantry)
  *   consent:CODE       give consent with a participant code (analytics starts recording)
  *   waitfor:STATE      wait (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING
  *   fps:SECONDS        measure the average frame rate (body data-fps)
@@ -76,6 +78,8 @@ export interface DebugPanelOptions {
   toggleProgress: () => void;
   /** Turn "pause when the mouse is released" on or off. */
   setAutoPause: (enabled: boolean) => void;
+  /** Play a scenario's animated consequence on its own (Milestone 10). */
+  playConsequence: (scenarioId: string) => void;
 }
 
 export interface DebugPanel {
@@ -214,6 +218,8 @@ export function createDebugPanel(
       case "analytics":
         document.body.dataset.analytics = options.analyticsInfo();
         return;
+      case "consequence":
+        return options.playConsequence(argument);
       case "voice":
         return options.playVoice(argument);
       case "voices":
@@ -354,6 +360,21 @@ export function createDebugPanel(
     row(
       scenarioSelect,
       button("Go to scenario", () => game.debugJumpToScenario(Number(scenarioSelect.value))),
+    ),
+  );
+
+  // Animated consequences (Milestone 10): watch one without making a breach.
+  const consequenceSelect = el("select");
+  consequenceSelect.setAttribute("aria-label", "Consequence");
+  for (const scenario of game.scenarios) {
+    const option = el("option", "", scenario.id);
+    option.value = scenario.id;
+    consequenceSelect.append(option);
+  }
+  panel.append(
+    row(
+      consequenceSelect,
+      button("Play consequence", () => options.playConsequence(consequenceSelect.value)),
     ),
   );
 

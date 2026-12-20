@@ -7,6 +7,7 @@
  * another node (`next`) or ends the attempt with an `outcome`.
  */
 import type { Outcome, OutcomeResult, RedFlag, ScenarioInfo } from "../core/types";
+import type { BeatDef } from "./consequences/beats";
 
 /** Where a safe report went (analytics event `reported`). */
 export type ReportChannel = "it" | "block" | "997" | "security";
@@ -80,15 +81,24 @@ export function isRoamNode(node: NodeDef): boolean {
   return node.options.some((option) => option.target);
 }
 
-/** A consequence sequence shown after an unsafe choice. */
+/**
+ * The animated consequence shown after an unsafe choice (Milestone 10).
+ * Its beats are played by the scene for the scenario in src/scenarios/consequences/.
+ */
 export interface ConsequenceDef {
-  /** Chooses the visual style. */
-  kind: "glitch" | "balance" | "flow" | "ransom" | "cctv";
+  /** Shown above the animation, e.g. "Bonus_2026.xlsx.exe". */
   title: string;
-  /** Lines revealed one by one. `value` is a short label or amount shown beside the line. */
-  steps: { text: string; value?: string }[];
+  /** The timed steps of the animation, each with its on-screen caption. */
+  beats: BeatDef[];
   /** The closing message, e.g. "Your account was taken over." */
   message: string;
+}
+
+/** Everything needed to play one consequence. */
+export interface ConsequenceRequest {
+  scenarioId: string;
+  consequenceId: string;
+  consequence: ConsequenceDef;
 }
 
 /** The hand-over to the next scenario. */
@@ -226,7 +236,8 @@ export interface RunnerUi {
   setOverlayOpen(open: boolean): void;
   /** The objects that choose an option when the player presses E on them. Empty = none. */
   setWorldTargets(targets: WorldTarget[], instruction?: string): void;
-  showConsequence(consequence: ConsequenceDef, wait: WaitFn, onDone: () => void): Closer;
+  /** Plays the animated consequence, then calls `onDone` when the player presses Continue. */
+  showConsequence(request: ConsequenceRequest, onDone: () => void): Closer;
   showDebrief(
     data: DebriefData,
     /** Called as each flag appears, so the overlay can highlight it too. */

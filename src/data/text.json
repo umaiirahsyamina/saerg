@@ -132,6 +132,10 @@
     "partly": "Partly safe",
     "unsafe": "Breach"
   },
+  "consequence": {
+    "skip": "Skip",
+    "skipLabel": "Skip the animation and show what happened"
+  },
   "debrief": {
     "title": "Debrief",
     "redFlags": "Red flags",

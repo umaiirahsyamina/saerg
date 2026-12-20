@@ -7,6 +7,7 @@
  * every option reaches the outcome the specification asks for.
  */
 import type { Outcome } from "../core/types";
+import { consequenceProblems } from "./consequences/beats";
 import { BACK, type NodeDef, type OptionDef, type ScenarioDef } from "./types";
 
 /** One complete route through a scenario, ending in an outcome. */
@@ -163,6 +164,13 @@ export function validateScenario(scenario: ScenarioDef, voiceIds: Set<string>): 
   for (const flagId of scenario.debrief.flagsOrder ?? []) {
     if (!flagIds.has(flagId)) {
       problems.push(`${scenario.id}: debrief.flagsOrder names unknown flag "${flagId}"`);
+    }
+  }
+
+  // Every animated consequence must have valid beats lasting 6–10 s (Milestone 10).
+  for (const [consequenceId, consequence] of Object.entries(scenario.consequences ?? {})) {
+    for (const problem of consequenceProblems(scenario.id, consequence)) {
+      problems.push(`${scenario.id}: consequence "${consequenceId}" ${problem}`);
     }
   }
   return problems;

@@ -35,6 +35,7 @@ import scenariosJson from "./data/scenarios.json";
 import text from "./data/text.json";
 import { GameClock } from "./scenarios/GameClock";
 import { createWorldHooks } from "./scenarios/hooks";
+import { createConsequenceScenes } from "./scenarios/consequences";
 import { createRunnerUi } from "./scenarios/runnerUi";
 import { ScenarioRunner } from "./scenarios/ScenarioRunner";
 import {
@@ -47,6 +48,7 @@ import {
 import { createTutorial } from "./scenarios/tutorial";
 import type { ScenarioDef, WorldTarget } from "./scenarios/types";
 import { createCrosshair } from "./ui/crosshair";
+import { createConsequencePlayer } from "./ui/consequence";
 import { createDebugPanel } from "./ui/debugPanel";
 import { el, fill } from "./ui/dom";
 import { showExitKeypad } from "./ui/exitKeypad";
@@ -307,6 +309,15 @@ async function start(): Promise<void> {
 
   const worldHooks = createWorldHooks(world);
 
+  // Milestone 10: after an unsafe choice, a short animated scene shows what the
+  // attacker does next. It runs on the game clock, so the pause menu freezes it.
+  const showConsequence = createConsequencePlayer({
+    parent: overlayRoot,
+    scenes: createConsequenceScenes(world),
+    wait: clock.wait,
+    animate: clock.animate,
+  });
+
   // All six scenarios are played from scenarios.json by the generic runner.
   const runner = new ScenarioRunner({
     game,
@@ -322,6 +333,7 @@ async function start(): Promise<void> {
       },
       showNotice: (message, seconds) => hud.showNotice(message, seconds),
       debriefRevealMs: () => Math.max(40, DEBRIEF_REVEAL_MS * clock.scale),
+      showConsequence,
     }),
     voice,
     wait: clock.wait,
@@ -682,6 +694,13 @@ async function start(): Promise<void> {
   game.goTo("CONSENT");
 
   if (DEBUG_FLAGS.debug) {
+    /** Closes a consequence opened from the debug panel, if one is showing. */
+    let closeDebugConsequence: (() => void) | null = null;
+    const stopDebugConsequence = (): void => {
+      closeDebugConsequence?.();
+      closeDebugConsequence = null;
+    };
+
     const debugPanel = createDebugPanel(uiRoot, game, {
       getWorldInfo: () => {
         const position = world.player.camera.position;
@@ -691,7 +710,33 @@ async function start(): Promise<void> {
           `analytics: ${analytics.status} · ${analytics.unsent.length} unsent`
         );
       },
-      beforeAction: resetScenarios,
+      beforeAction: () => {
+        stopDebugConsequence();
+        resetScenarios();
+      },
+      playConsequence: (scenarioId) => {
+        // Plays the scenario's first consequence without a breach, in the right room.
+        const scenario = scenarioDefs.find((def) => def.id === scenarioId);
+        const [consequenceId, consequence] = Object.entries(scenario?.consequences ?? {})[0] ?? [];
+        if (!scenario || !consequenceId || !consequence) {
+          console.warn(`[SAERG debug] No consequence for "${scenarioId}"`);
+          return;
+        }
+        const area = (scenario.day ?? 1) === 2 ? "pantry" : "office";
+        if (areas.current !== area) {
+          areas.show(area);
+          if (area === "pantry") {
+            world.player.teleport(PANTRY_SEAT, PANTRY_SEAT_LOOK);
+          } else {
+            world.player.teleport(TUTORIAL_START, TUTORIAL_LOOK_AT);
+          }
+        }
+        setOverlayOpen(true);
+        closeDebugConsequence = showConsequence({ scenarioId, consequenceId, consequence }, () => {
+          closeDebugConsequence = null;
+          setOverlayOpen(false);
+        });
+      },
       startScenario: startCurrentScenario,
       useObject: (objectId) => world.interactables.onInteract(objectId),
       useHint,

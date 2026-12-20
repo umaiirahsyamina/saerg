@@ -331,28 +331,6 @@
   grid-column: 1 / -1;
 }
 
-/* ---------- More consequence looks ---------- */
-.consequence.is-ransom .consequence-figure {
-  color: var(--danger);
-  font-size: 1.9rem;
-}
-
-/* "cctv": monospaced, time-stamped, with faint scan lines like a recording. */
-.consequence.is-cctv {
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 3px,
-    rgb(255 255 255 / 3%) 3px,
-    rgb(255 255 255 / 3%) 4px
-  );
-}
-
-.consequence.is-cctv .consequence-steps li {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-}
-
 /* ---------- Intro and exit sequences ---------- */
 .sequence-layer {
   position: absolute;

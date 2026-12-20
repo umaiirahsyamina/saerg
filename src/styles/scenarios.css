@@ -702,13 +702,16 @@
   color: var(--good);
 }
 
-/* ---------- Consequence sequences ---------- */
+/* ---------- Animated consequences (Milestone 10) ----------
+   All movement is drawn from TypeScript on the game clock (so pausing freezes it);
+   these rules only set the look. No CSS animations here on purpose. */
 .consequence-backdrop {
   background: rgb(40 8 8 / 88%);
 }
 
 .consequence {
-  width: min(520px, 100%);
+  position: relative;
+  width: min(620px, 100%);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -723,63 +726,26 @@
   outline: none;
 }
 
-.consequence-figure {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 2.6rem;
-  font-weight: 600;
-  min-height: 1.2em;
-}
-
-.consequence-steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 6em;
-}
-
-.consequence-steps li {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding: 8px 12px;
-  background: var(--bg);
-  border-left: 3px solid var(--danger);
-  border-radius: 0 8px 8px 0;
-  line-height: 1.4;
-  animation: debrief-appear 0.35s ease-out;
-}
-
-.consequence-value {
-  flex: none;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--danger);
-}
-
-/* "flow": each step is a labelled box, joined to the next by a line. */
-.consequence.is-flow .consequence-steps li {
-  flex-direction: column;
-  gap: 2px;
-  border: 1px solid var(--danger);
-  border-radius: 8px;
-}
-
-.consequence.is-flow .consequence-steps li + li {
+/* The 2D drawing area. Scenes place their elements inside it. */
+.consequence-stage {
   position: relative;
-  margin-top: 10px;
+  min-height: 230px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
-.consequence.is-flow .consequence-steps li + li::before {
-  content: "";
-  position: absolute;
-  top: -19px;
-  left: 24px;
-  height: 18px;
-  border-left: 2px dashed var(--danger);
+.consequence-caption {
+  margin: 0;
+  min-height: 2.8em;
+  font-size: 1.05rem;
+  line-height: 1.4;
 }
 
 .consequence-message {
@@ -788,24 +754,538 @@
   font-weight: 700;
 }
 
-/* "glitch": the panel jitters like a failing screen. */
-.consequence.is-glitch {
-  animation: consequence-glitch 0.35s steps(2) 6;
+.consequence-actions {
+  /* Keeps its height while Skip is hidden, so the panel does not jump when it appears. */
+  min-height: 44px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
-@keyframes consequence-glitch {
-  25% {
-    transform: translate(-3px, 1px) skewX(-1deg);
-  }
+.consequence-actions .menu-button {
+  margin-right: auto;
+}
 
-  50% {
-    transform: translate(3px, -1px);
-    filter: hue-rotate(40deg);
-  }
+/* Skip looks quieter than Continue, so it is not mistaken for the main action. */
+.consequence-skip {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
 
-  75% {
-    transform: translate(-1px, 2px) skewX(1deg);
-  }
+.consequence-skip:hover {
+  color: var(--text);
+  border-color: var(--text-muted);
+}
+
+.consequence-skip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* A full-screen layer for labels drawn over a 3D camera cut (CCTV time, keyboard). */
+.consequence-screen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* World view: the office shows through; the panel becomes a caption bar at the bottom. */
+.consequence-backdrop.is-world {
+  place-items: end center;
+  background: transparent;
+}
+
+.consequence-backdrop.is-world .consequence {
+  width: min(720px, 100%);
+  background: rgb(15 20 25 / 92%);
+}
+
+.consequence-backdrop.is-world .consequence-stage {
+  display: none;
+}
+
+/* ---------- Pieces the scenes draw with ---------- */
+.cq-mono {
+  font-family: var(--font-mono);
+}
+
+.cq-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.cq-row {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.cq-spread {
+  justify-content: space-between;
+}
+
+.cq-box,
+.cq-node {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.cq-box.is-danger,
+.cq-node.is-danger {
+  border-color: var(--danger);
+}
+
+/* A moving tag (stolen login, money). Its left/top are set every frame. */
+.cq-chip {
+  position: absolute;
+  top: 62%;
+  display: flex;
+  flex-direction: column;
+  padding: 4px 10px;
+  background: rgb(240 100 90 / 15%);
+  border: 1px solid var(--danger);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.consequence-stage.cq-map .cq-chip,
+.consequence-stage.cq-map .cq-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.consequence-stage.cq-map .cq-node {
+  align-items: center;
+  min-width: 140px;
+  white-space: nowrap;
+}
+
+.cq-node.is-empty {
+  opacity: 0.45;
+}
+
+.cq-amount {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+/* Phishing */
+.cq-subject {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.cq-counter {
+  margin: 0;
+  font-size: 2.4rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.cq-grid {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 4px;
+}
+
+.cq-envelope {
+  height: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+}
+
+.cq-envelope.is-sent {
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.cq-alert {
+  padding: 16px;
+  border: 2px solid var(--danger);
+  border-radius: 8px;
+  text-align: center;
+}
+
+.cq-alert-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.cq-alert-detail {
+  margin: 6px 0 0;
+}
+
+/* Baiting */
+.cq-filename {
+  margin: 0;
+  font-size: 1.6rem;
+  text-align: center;
+}
+
+.cq-giveaway {
+  padding: 0 2px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+}
+
+.cq-giveaway.is-marked {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.cq-progress {
+  height: 8px;
+  background: var(--panel);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.cq-progress-fill {
+  width: 0;
+  height: 100%;
+  background: var(--danger);
+}
+
+.cq-files {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.cq-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--panel);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  overflow: hidden;
+}
+
+.cq-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A document icon: a page with a folded corner line. */
+.cq-file-icon {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 20px;
+  border: 2px solid var(--text-muted);
+  border-radius: 2px;
+}
+
+/* Locked: the page becomes a padlock (a body with a shackle above it). */
+.cq-file.is-locked .cq-file-icon {
+  height: 12px;
+  margin-top: 8px;
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.cq-file.is-locked .cq-file-icon::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  bottom: 100%;
+  width: 6px;
+  height: 7px;
+  border: 2px solid var(--danger);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+}
+
+.cq-file.is-locked .cq-file-name {
+  color: var(--danger);
+}
+
+.cq-screens {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.cq-screen {
+  width: 48px;
+  height: 32px;
+  border: 2px solid var(--border-strong);
+  border-radius: 4px;
+  background: #23303b;
+}
+
+.cq-screen.is-red {
+  background: var(--danger);
+}
+
+.cq-alert.is-ransom {
+  background: rgb(240 100 90 / 12%);
+}
+
+.cq-countdown {
+  margin: 8px 0 0;
+  font-size: 2.6rem;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* Tailgating: CCTV labels over the grey picture (static scan lines, no flicker). */
+.cq-cctv {
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-mono);
+  color: #f5f5f5;
+  text-shadow: 0 1px 2px #000;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 3px,
+    rgb(0 0 0 / 18%) 3px,
+    rgb(0 0 0 / 18%) 4px
+  );
+}
+
+.consequence-stage .cq-cctv {
+  position: relative;
+  min-height: 190px;
+  background-color: #222;
+}
+
+/* In the panel (no 3D view) the labels sit at the top of the box. */
+.consequence-stage .cq-cctv-camera,
+.consequence-stage .cq-cctv-time {
+  top: 16px;
+}
+
+.consequence-stage .cq-cctv-rec {
+  top: 48px;
+}
+
+/* Below the HUD (timer and Breach Meter), so neither covers the other. */
+.cq-cctv-camera {
+  position: absolute;
+  top: 104px;
+  left: 20px;
+}
+
+.cq-cctv-time {
+  position: absolute;
+  top: 104px;
+  right: 20px;
+  font-size: 1.2rem;
+}
+
+.cq-cctv-rec {
+  position: absolute;
+  top: 136px;
+  left: 20px;
+  padding-left: 18px;
+}
+
+.cq-cctv-rec::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.cq-cctv-rec.is-off::before {
+  background: transparent;
+}
+
+.cq-log {
+  margin: 0;
+}
+
+/* Smishing */
+.cq-bank {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+}
+
+.cq-bank.is-empty {
+  border-color: var(--danger);
+}
+
+.cq-bank-amount {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 600;
+}
+
+.cq-bank.is-empty .cq-bank-amount {
+  color: var(--danger);
+}
+
+.cq-chat {
+  flex: 1.3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cq-bubble {
+  margin: 0;
+  max-width: 92%;
+  padding: 8px 12px;
+  background: var(--panel);
+  border-radius: 8px 8px 8px 2px;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.cq-chat-status {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.cq-total {
+  margin: 0;
+  font-size: 3rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--danger);
+}
+
+/* Vishing */
+.consequence-stage.cq-map {
+  display: block;
+  min-height: 250px;
+}
+
+.cq-dial {
+  --filled: 0%;
+
+  display: grid;
+  place-items: center;
+  width: 170px;
+  height: 170px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: conic-gradient(var(--danger) var(--filled), var(--panel) 0);
+}
+
+.cq-dial-label {
+  display: grid;
+  place-items: center;
+  width: 130px;
+  height: 130px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+/* Shoulder surfing: what Daniel saw, drawn over his view (or in the panel). */
+.cq-keyboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+  background: rgb(15 20 25 / 85%);
+  border-radius: 10px;
+}
+
+.consequence-screen .cq-keyboard {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cq-readout {
+  display: flex;
+  gap: 16px;
+  margin: 0 0 4px;
+  font-size: 1.1rem;
+}
+
+.cq-readout-user {
+  color: var(--text-muted);
+}
+
+.cq-readout-typed {
+  min-width: 11ch;
+  color: var(--danger);
+  border-bottom: 1px solid var(--danger);
+}
+
+.cq-key-row {
+  display: flex;
+  gap: 4px;
+}
+
+.cq-key {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.cq-key.is-lit {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.cq-laptop {
+  min-height: 190px;
+  padding: 14px;
+  background: #1d2a36;
+  border: 6px solid #0b0f13;
+  border-radius: 8px;
+}
+
+.cq-notification {
+  width: min(330px, 100%);
+  margin-left: auto;
+  padding: 12px 14px;
+  background: var(--panel);
+  border-left: 3px solid var(--danger);
+  border-radius: 8px;
+}
+
+.cq-notification-title {
+  margin: 0 0 4px;
+  font-weight: 600;
 }
 
 /* ---------- Subtitles (Section 10) ---------- */
@@ -841,9 +1321,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .flag-hint,
-  .call-ring,
-  .consequence.is-glitch,
-  .consequence-steps li {
+  .call-ring {
     animation: none;
   }
 }

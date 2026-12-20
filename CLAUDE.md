@@ -477,6 +477,17 @@ REPLAY: THANKS → (skip CONSENT and both quizzes) → INTRO
 | WebGL unavailable | Friendly message asking the player to use a recent Chrome, Edge or Firefox on a laptop/desktop |
 | Replay | Same scenarios, `replay_start` logged, quizzes skipped |
 
+### 8.10 Animated consequences (added in M10)
+
+After an unsafe choice, the text-only consequence is replaced by a short animated scene; the debrief and retry then continue as before.
+
+- **Data:** each consequence in `scenarios.json` has a `title`, a closing `message` and 3–4 `beats` (`action`, `caption`, `ms`, optional `value`/`detail`). The whole scene lasts **6–10 s**; tests reject anything else. All caption text stays in JSON.
+- **Code:** `src/scenarios/consequences/` holds the pure rules (`beats.ts`) and one scene file per scenario. `src/ui/consequence.ts` plays the beats. 2D is plain HTML moved frame by frame; 3D moments reuse the office, pantry, NPCs and camera cuts. No new packages.
+- **Timing:** everything runs on `GameClock` (`animate`/`wait`), so the pause menu freezes it. The lockdown timer stays paused during the scene, as before.
+- **Skip:** appears after 2 s; for a consequence already seen this session (a breach on retry), at once.
+- **Comfort:** with `prefers-reduced-motion`, scenes fade instead of sliding or shaking. Nothing flashes more than 3 times per second (the CCTV REC dot blinks once a second, and stays on with reduced motion).
+- **Where:** Day 1 scenes happen in the office (baiting: monitors turn red; tailgating: the courier and the CCTV replay), Day 2 scenes in the pantry (shoulder surfing: Daniel's view and exit). Phishing, smishing and vishing are 2D.
+
 ---
 
 ## 9. Scenario engine (generic)
@@ -603,6 +614,7 @@ Do one at a time. Each ends with:
 | M7 | Analytics client + server, local fallback, CSV export, README for running the server | Events from one playthrough appear in the CSV |
 | M8 | Polish: performance pass (meet Section 2 targets, report fps and bundle size), idle nudges, edge cases (8.9), accessibility check, browser test on Chrome/Edge/Firefox | I sign off |
 | M9 | Two days (Section 6A): days in `scenarios.json`, per-day timer/Breach Meter/hints/code, DAY_BREAK screen and DAY_INTRO scene, pantry room for Day 2, `day_end` event, tests and `docs/TEST_PLAN.md` updated | A full playthrough of both days from consent to thanks works |
+| M10 | Animated consequences (Section 8.10): each unsafe choice plays a 6–10 s scene of 3–4 captioned beats from `scenarios.json`, on the game clock, with Skip and a reduced-motion version; debug `consequence:ID` | Every consequence plays, pauses with the pause menu, and still leads to the debrief and retry |
 
 **Final test (end of M8):** write `docs/TEST_PLAN.md` listing every path through every scenario (safe, partly, unsafe, retry) with the expected digit, XP, breach and event log. Then confirm each path works via the debug panel.
 

@@ -152,8 +152,8 @@ export async function startScenario(scenarioId: string): Promise<Harness> {
       instruction = text;
     },
     notify: (event) => events.push(event),
-    showConsequence: (consequence, _wait, onDone) => {
-      consequences.push(consequence);
+    showConsequence: (request, onDone) => {
+      consequences.push(request.consequence);
       setTimeout(onDone, 0);
       return () => {};
     },

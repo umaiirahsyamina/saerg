@@ -6,7 +6,7 @@
  * consequence, debrief and clue using the UI modules.
  */
 import text from "../data/text.json";
-import { showConsequence } from "../ui/consequence";
+import type { ShowConsequence } from "../ui/consequence";
 import { rewardLines, showDebrief } from "../ui/debrief";
 import { CallOverlay } from "./overlays/CallOverlay";
 import { ChatOverlay } from "./overlays/ChatOverlay";
@@ -28,6 +28,8 @@ export interface RunnerUiOptions {
   showNotice: (message: string, seconds?: number) => void;
   /** Time between red flags appearing in the debrief (shortened in fast debug mode). */
   debriefRevealMs: () => number;
+  /** Plays the animated consequences (made in main.ts, where the 3D world is known). */
+  showConsequence: ShowConsequence;
 }
 
 /** How long a clue stays on screen. */
@@ -60,8 +62,7 @@ export function createRunnerUi(options: RunnerUiOptions): RunnerUi {
     setWorldTargets: options.setWorldTargets,
     notify: options.notify,
 
-    showConsequence: (consequence, wait, onDone) =>
-      showConsequence(overlayRoot, consequence, wait, onDone),
+    showConsequence: options.showConsequence,
 
     showDebrief: (data, onReveal, onContinue) =>
       showDebrief(

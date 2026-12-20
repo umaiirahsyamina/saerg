@@ -578,7 +578,7 @@ describe("ScenarioRunner: tailgating (the courier)", () => {
     const play = await startScenario("tailgating");
     await play.choose("hold");
     expect(play.played.at(-1)).toBe("COU_06");
-    expect(play.consequences[0].kind).toBe("cctv");
+    expect(play.consequences[0].beats.map((beat) => beat.action)).toContain("cctvReplay");
   });
 
   it("walking through plays COU_07 and is partly safe with the alert-security tip", async () => {
