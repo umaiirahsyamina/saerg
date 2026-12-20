@@ -67,7 +67,8 @@ describe("validateEvent", () => {
   });
 
   it("refuses bad common fields", () => {
-    assert.match(validateEvent(choice({ participantCode: "Alice Tan" })), /participantCode/);
+    assert.match(validateEvent(choice({ participantCode: "a@b.com" })), /participantCode/);
+    assert.equal(validateEvent(choice({ participantCode: "Alice Tan" })), null);
     assert.match(validateEvent(choice({ sessionId: "x" })), /sessionId/);
     assert.match(validateEvent(choice({ ts: "yesterday" })), /ts/);
     assert.match(validateEvent(choice({ isReplay: "no" })), /isReplay/);

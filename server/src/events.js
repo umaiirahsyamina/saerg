@@ -6,7 +6,8 @@
  *   eventId         random ID made by the browser; a resent event is stored only once
  *   event           the event name, e.g. "choice_made"
  *   sessionId       random ID for one visit (crypto.randomUUID)
- *   participantCode the code the researcher gave the participant (3–12 letters, digits, hyphens)
+ *   participantCode the participant's name, typed on the consent screen (2–40 characters,
+ *                   starting with a letter; letters, digits, spaces and . ' ’ - /)
  *   ts              when it happened (ISO date-time text)
  *   isReplay        true after "Play again"
  *
@@ -53,7 +54,8 @@ export const EVENT_FIELDS = {
 /** The fields every event carries, in addition to its own. */
 const COMMON_FIELDS = ["eventId", "event", "sessionId", "participantCode", "ts", "isReplay"];
 
-const PARTICIPANT_CODE = /^[A-Za-z0-9-]{3,12}$/;
+/** The same rule as isValidParticipantName in src/core/Session.ts. */
+const PARTICIPANT_CODE = /^\p{L}[\p{L}\p{M}\d .'’/-]{1,39}$/u;
 /** Session and event IDs: letters, digits and hyphens (a UUID is 36 characters). */
 const ID = /^[A-Za-z0-9-]{8,64}$/;
 /** Longest text accepted in any single field (the open survey answers are the longest). */

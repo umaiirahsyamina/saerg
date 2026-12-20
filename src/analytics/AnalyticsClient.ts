@@ -16,7 +16,7 @@
  *     in storage too; if they arrive twice, the server keeps one copy (it
  *     recognises them by eventId).
  *
- * Privacy: nothing is recorded before consent, and only the participant code
+ * Privacy: nothing is recorded before consent, and only the participant's name
  * and a random session ID identify anyone.
  *
  * Everything the client touches (network, storage, clock) is passed in, so the

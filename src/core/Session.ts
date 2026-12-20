@@ -1,9 +1,11 @@
 /**
  * Session.ts — the research data of one participant's visit:
- * participant code, quiz results and survey answers.
+ * the participant's name, quiz results and survey answers.
  *
- * Privacy (CLAUDE.md Section 11): only the participant code given by the
- * researcher and a random session ID are kept. No name or email, ever.
+ * Privacy (CLAUDE.md Section 11): the participant's name (typed on the consent
+ * screen) and a random session ID are kept. No email, ever. The name is stored
+ * in the field still called `participantCode`, so the analytics events and the
+ * server database keep their original shape.
  *
  * Pure logic. Milestone 7 sends this data to the analytics server.
  */
@@ -20,13 +22,20 @@ export interface SurveyResult {
 }
 
 /**
- * Participant codes are 3 to 12 letters, digits or hyphens, e.g. "P001".
- * This is a FORMAT check only: the game cannot know which codes were handed out.
+ * A participant's name: 2 to 40 characters, starting with a letter. After that:
+ * letters (any language), digits, spaces and . ' ’ - / (for names such as
+ * "Nur Aina binti Ahmad", "Muthu a/l Raju" or "Siti 'Ain"). This is a FORMAT check
+ * only. The same rule is used by the server (server/src/events.js).
  */
-const PARTICIPANT_CODE_PATTERN = /^[A-Za-z0-9-]{3,12}$/;
+const PARTICIPANT_NAME_PATTERN = /^\p{L}[\p{L}\p{M}\d .'’/-]{1,39}$/u;
 
-export function isValidParticipantCode(code: string): boolean {
-  return PARTICIPANT_CODE_PATTERN.test(code.trim());
+/** Trims the name and turns runs of spaces into one space. */
+export function cleanParticipantName(name: string): string {
+  return name.trim().replace(/\s+/g, " ");
+}
+
+export function isValidParticipantName(name: string): boolean {
+  return PARTICIPANT_NAME_PATTERN.test(cleanParticipantName(name));
 }
 
 /**
@@ -68,11 +77,12 @@ export class Session {
    * Called when the participant agrees on the consent screen.
    * @param newId creates the random session ID (the browser's crypto.randomUUID).
    */
-  start(participantCode: string, newId: () => string): void {
-    if (!isValidParticipantCode(participantCode)) {
-      throw new Error("Invalid participant code");
+  start(participantName: string, newId: () => string): void {
+    if (!isValidParticipantName(participantName)) {
+      throw new Error("Invalid participant name");
     }
-    this.participantCode = participantCode.trim().toUpperCase();
+    // Kept as typed (no capitals forced), only tidied.
+    this.participantCode = cleanParticipantName(participantName);
     this.sessionId = newId();
   }
 }

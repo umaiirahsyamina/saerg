@@ -29,7 +29,7 @@
  *   voicecheck         load every voice file and note its length (body data-voicecheck)
  *   consequence:ID     play a scenario's animated consequence on its own, e.g. consequence:baiting
  *                      (no breach is added; Day 2 scenarios switch to the pantry)
- *   consent:CODE       give consent with a participant code (analytics starts recording)
+ *   consent:NAME       give consent with a participant name (analytics starts recording)
  *   waitfor:STATE      wait (up to 2 minutes) until the game reaches a state, e.g. waitfor:ENDING
  *   fps:SECONDS        measure the average frame rate (body data-fps)
  *   snapshot           note digits, XP, breaches and the event log (body data-snapshot)
@@ -57,7 +57,7 @@ export interface DebugPanelOptions {
   useObject: (objectId: string) => void;
   /** Use a hint (the same as pressing H). */
   useHint: () => void;
-  /** Debug shortcut: give consent with this participant code, so analytics records. */
+  /** Debug shortcut: give consent with this participant name, so analytics records. */
   startSession: (participantCode: string) => void;
   /** One line about the analytics queue, for the readout and the "analytics" command. */
   analyticsInfo: () => string;

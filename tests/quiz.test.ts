@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { QuizRun, type QuizForm, type QuizItem } from "../src/core/Quiz";
-import { isValidParticipantCode, Session, susScore } from "../src/core/Session";
+import { isValidParticipantName, Session, susScore } from "../src/core/Session";
 import quizJson from "../src/data/quiz.json";
 import surveyJson from "../src/data/survey.json";
 import voiceJson from "../src/data/voice.json";
@@ -148,31 +148,48 @@ describe("voice.json", () => {
   });
 });
 
-describe("participant code", () => {
-  it("accepts 3 to 12 letters, digits or hyphens", () => {
-    for (const code of ["P001", "abc", "UPM-2026-01", "123456789012", "  P001  "]) {
-      expect(isValidParticipantCode(code), code).toBe(true);
+describe("participant name", () => {
+  it("accepts names of 2 to 40 characters", () => {
+    for (const name of [
+      "Aina",
+      "Nur Aina binti Ahmad",
+      "Muthu a/l Raju",
+      "Siti 'Ain",
+      "Tan Wei-Ming",
+      "  Jo  ",
+      "TEST01",
+      "Zoë",
+    ]) {
+      expect(isValidParticipantName(name), name).toBe(true);
     }
   });
 
   it("rejects anything else", () => {
-    for (const code of ["", "P1", "P 001", "name@mail.com", "1234567890123", "P_001"]) {
-      expect(isValidParticipantCode(code), code).toBe(false);
+    for (const name of [
+      "",
+      "A",
+      "1Aina",
+      "name@mail.com",
+      "Aina_Tan",
+      "<script>",
+      "a".repeat(41),
+    ]) {
+      expect(isValidParticipantName(name), name).toBe(false);
     }
   });
 });
 
 describe("Session", () => {
-  it("stores the code in capitals and takes a random session ID on consent", () => {
+  it("stores the tidied name and takes a random session ID on consent", () => {
     const session = new Session();
     expect(session.hasConsented).toBe(false);
-    session.start(" p001 ", () => "random-id");
-    expect(session.participantCode).toBe("P001");
+    session.start("  Nur   Aina ", () => "random-id");
+    expect(session.participantCode).toBe("Nur Aina");
     expect(session.sessionId).toBe("random-id");
     expect(session.hasConsented).toBe(true);
   });
 
-  it("refuses to start with a badly formatted code", () => {
+  it("refuses to start with a badly formatted name", () => {
     const session = new Session();
     expect(() => session.start("!!", () => "id")).toThrow();
     expect(session.hasConsented).toBe(false);

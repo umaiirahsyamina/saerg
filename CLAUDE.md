@@ -244,7 +244,7 @@ REPLAY: THANKS → (skip CONSENT and both quizzes) → INTRO
 
 1. **BOOT:** loading screen "Loading Nexora HQ…" with a real progress bar from the asset loader.
 2. **CONSENT:**
-   - Information sheet text, a consent checkbox, and a **participant code** field given by the researcher (format check only). No name or email is ever collected.
+   - Information sheet text, a consent checkbox, and a **name** field (format check only: 2–40 characters, starting with a letter). No email is ever collected. *(Changed in Dec 2026 at my request: the name replaces the researcher-issued participant code. It is stored in the `participantCode` field.)*
    - Declining shows a thank-you screen and ends the session.
 3. **TITLE:** "Day One at Nexora" with **Start security briefing** and **How to play**. How to play opens a one-page overlay: goal, the three outcomes, timer, Breach Meter and hints.
 4. **PRE_QUIZ:** "HR · First-day security check", Form A, 12 questions with a progress bar. **No feedback or score shown.** Store every answer.
@@ -561,7 +561,7 @@ Browsers block audio until the first user gesture, so unlock the audio context o
 
 ## 11. Analytics
 
-**Privacy:** send only the participant code and a random session ID (`crypto.randomUUID()`). No names, emails or IP logging in the database.
+**Privacy:** send only the participant's name (from the consent screen, in the `participantCode` field) and a random session ID (`crypto.randomUUID()`). No emails or IP logging in the database. My ethics approval and consent text must cover collecting names.
 
 **Client** (`src/analytics/`):
 - Queue events and POST them in batches every 5 s to `${API_URL}/api/events`.

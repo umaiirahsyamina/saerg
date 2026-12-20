@@ -19,14 +19,14 @@
     "paragraphs": [
       "[Placeholder information sheet] You are invited to take part in a study about a game that teaches people to recognise social engineering attacks. The study is part of a Final Year Project at Universiti Putra Malaysia.",
       "[Placeholder] Taking part involves a short quiz, playing the game for about 20 minutes, a second short quiz and a feedback form. The whole session takes about 35 minutes.",
-      "[Placeholder] No name, email address or other personal detail is collected. Your answers and in-game choices are stored under the participant code given to you by the researcher.",
+      "[Placeholder] Your name is recorded with your quiz answers, in-game choices and feedback, so the researcher can link them to you. No email address or other contact detail is collected.",
       "[Placeholder] Taking part is voluntary. You may stop at any time by closing this page, without giving a reason.",
       "[Placeholder] Contact details of the researcher and supervisor go here."
     ],
     "checkbox": "I have read the information above and I agree to take part.",
-    "codeLabel": "Participant code",
-    "codeHint": "The code given to you by the researcher, for example P001. 3 to 12 letters, digits or hyphens.",
-    "codeError": "Please enter the participant code exactly as given: 3 to 12 letters, digits or hyphens.",
+    "codeLabel": "Name",
+    "codeHint": "Your name, 2 to 40 characters.",
+    "codeError": "Please enter your name: 2 to 40 characters, starting with a letter. Letters, spaces and . ' - / are allowed.",
     "agree": "I agree, continue",
     "decline": "I do not agree",
     "declinedTitle": "Thank you",

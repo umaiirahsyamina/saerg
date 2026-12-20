@@ -1,12 +1,12 @@
 /**
  * consent.ts — the CONSENT screen (CLAUDE.md Section 8.1):
- * information sheet, a consent checkbox and the participant code field.
+ * information sheet, a consent checkbox and the participant's name.
  *
- * "I agree" stays disabled until the box is ticked and the code has the right
+ * "I agree" stays disabled until the box is ticked and the name has the right
  * format. Declining shows a thank-you message and ends the session; nothing is
- * recorded. No name or email is ever asked for.
+ * recorded. No email is ever asked for.
  */
-import { isValidParticipantCode } from "../core/Session";
+import { isValidParticipantName } from "../core/Session";
 import text from "../data/text.json";
 import { el } from "./dom";
 import {
@@ -38,13 +38,13 @@ export const createConsentScreen: ScreenBuilder = ({ game, session, unlockAudio 
   const codeLabel = el("label", "field-label", copy.codeLabel);
   const codeInput = el("input", "field-input");
   codeInput.type = "text";
-  codeInput.id = "participant-code";
-  codeInput.maxLength = 12;
+  codeInput.id = "participant-name";
+  codeInput.maxLength = 40;
   codeInput.autocomplete = "off";
   codeInput.spellcheck = false;
   codeLabel.htmlFor = codeInput.id;
   const codeHint = el("p", "field-hint", copy.codeHint);
-  codeHint.id = "participant-code-hint";
+  codeHint.id = "participant-name-hint";
   codeInput.setAttribute("aria-describedby", codeHint.id);
   const codeError = el("p", "field-error", copy.codeError);
   codeError.setAttribute("role", "alert");
@@ -67,11 +67,11 @@ export const createConsentScreen: ScreenBuilder = ({ game, session, unlockAudio 
     );
   });
 
-  /** Enables "I agree" only when the box is ticked and the code looks right. */
+  /** Enables "I agree" only when the box is ticked and the name looks right. */
   function validate(): void {
-    const codeOk = isValidParticipantCode(codeInput.value);
+    const codeOk = isValidParticipantName(codeInput.value);
     agree.disabled = !(checkbox.checked && codeOk);
-    // Only complain about the code once something has been typed.
+    // Only complain about the name once something has been typed.
     codeError.hidden = codeOk || codeInput.value.trim() === "";
   }
   checkbox.addEventListener("change", validate);

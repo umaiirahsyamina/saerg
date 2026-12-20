@@ -137,8 +137,9 @@ Day 2: pantry). Each scenario is a decision tree:
 
 The game records the events listed in Section 11 of the specification (consent, quiz answers,
 every choice, red flags, hints, reports, breaches, the ending, the survey) and sends them to the
-analytics server in `server/`. Only the participant code and a random session ID identify anyone;
-nothing is recorded before consent.
+analytics server in `server/`. The participant's name (typed on the consent screen) and a random
+session ID identify each visit; nothing is recorded before consent. The name travels in the field
+called `participantCode` (`participant_code` in the database and the CSV export).
 
 **If the server cannot be reached, nothing is lost.** Events are kept in the browser's storage on
 that computer and sent on the next visit. With `?researcher=1` in the address, the THANKS screen
