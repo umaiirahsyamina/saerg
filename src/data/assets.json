@@ -475,6 +475,8 @@
       "builtin": "panel",
       "panelSize": [5.95, 2.7, 0.06],
       "color": "#D9D6CF",
+      "materialFrom": "img1_1",
+      "textureRepeat": [4.545, 2.7],
       "position": [20, 0, 2.15],
       "collide": true
     },
@@ -503,6 +505,8 @@
       "builtin": "panel",
       "panelSize": [0.06, 2.7, 4.25],
       "color": "#D9D6CF",
+      "materialFrom": "img1_1",
+      "textureRepeat": [4.545, 2.7],
       "position": [23.01, 0, 0],
       "collide": true
     },

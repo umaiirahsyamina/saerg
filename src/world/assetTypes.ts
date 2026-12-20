@@ -97,6 +97,14 @@ export interface ObjectDef {
   panelSize?: Vec3Tuple;
   /** Colour of the panel; leave it out for an invisible blocker. */
   color?: string;
+  /**
+   * Name of a material from an already loaded model to copy onto the panel,
+   * so an added wall matches the model's own walls (e.g. the pantry plaster).
+   * Falls back to `color` if no material has that name.
+   */
+  materialFrom?: string;
+  /** [width, height] in metres covered by one repeat of that material's texture. */
+  textureRepeat?: [number, number];
 
   // ---- Only for builtin "board" ----
   boardStyle?: "whiteboard" | "noticeboard" | "picture" | "sign";

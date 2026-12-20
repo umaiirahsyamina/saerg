@@ -15,6 +15,8 @@
  */
 import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
+import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
 import type { Node } from "@babylonjs/core/node";
@@ -164,6 +166,52 @@ function placeModel(def: ObjectDef, library: ModelLibrary, scene: Scene): Placed
   return { id: def.id, def, root: holder, meshes, animationGroups: copy.animationGroups };
 }
 
+/**
+ * Gives a panel a copy of a material from a loaded model (named in
+ * `materialFrom`), so a wall added in code looks like the model's own walls.
+ *
+ * Every face of a code-made box is mapped to the whole texture once, so the
+ * texture copy is tiled to keep the same pattern size as on the model:
+ * repeats across = panel length / metres per repeat.
+ */
+function copyModelMaterial(holder: TransformNode, def: ObjectDef, scene: Scene): void {
+  const source = scene.getMaterialByName(def.materialFrom ?? "");
+  if (!source) {
+    console.warn(
+      `[OfficeBuilder] ${def.id}: material "${def.materialFrom}" not found; using its colour instead.`,
+    );
+    return;
+  }
+  const [width, height, depth] = def.panelSize ?? [1, 1, 1];
+  const [repeatWidth, repeatHeight] = def.textureRepeat ?? [width, height];
+  // A wall runs along x or along z; whichever is longer is its length.
+  const length = Math.max(width, depth);
+
+  const material = source.clone(`${def.id}_mat`);
+  if (!material) {
+    return;
+  }
+  // glTF models use PBR materials (albedoTexture); plain ones use diffuseTexture.
+  const textured = material as unknown as {
+    albedoTexture?: BaseTexture | null;
+    diffuseTexture?: BaseTexture | null;
+  };
+  for (const slot of ["albedoTexture", "diffuseTexture"] as const) {
+    const texture = textured[slot];
+    if (texture instanceof Texture) {
+      const tiled = texture.clone();
+      tiled.wrapU = Texture.WRAP_ADDRESSMODE;
+      tiled.wrapV = Texture.WRAP_ADDRESSMODE;
+      tiled.uScale = length / repeatWidth;
+      tiled.vScale = height / repeatHeight;
+      textured[slot] = tiled;
+    }
+  }
+  for (const mesh of holder.getChildMeshes(false)) {
+    mesh.material = material;
+  }
+}
+
 /** Builds one of the simple code-made objects, or a labelled box. */
 function placeBuiltin(def: ObjectDef, assets: AssetsFile, scene: Scene): PlacedObject {
   let holder: TransformNode;
@@ -186,6 +234,9 @@ function placeBuiltin(def: ObjectDef, assets: AssetsFile, scene: Scene): PlacedO
     holder = createLaptop(def.id, scene);
   } else if (def.builtin === "panel") {
     holder = createPanel(def.id, def.panelSize ?? [1, 1, 1], def.color, scene);
+    if (def.materialFrom) {
+      copyModelMaterial(holder, def, scene);
+    }
   } else if (def.builtin === "extinguisher") {
     holder = createExtinguisher(def.id, scene);
   } else if (def.builtin === "poster") {
