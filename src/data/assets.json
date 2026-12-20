@@ -538,7 +538,7 @@
       "area": "pantry",
       "description": "Day 2: the player's phone on the breakfast bar (smishing and vishing)",
       "builtin": "phone",
-      "position": [20.32, 0.885, -1.15],
+      "position": [20.32, 0.932, -1.15],
       "rotation": [0, 20, 0],
       "movable": true,
       "interact": {
@@ -551,7 +551,7 @@
       "area": "pantry",
       "description": "Day 2: the laptop the player works on at the bar (shoulder surfing, then the pantry door code)",
       "builtin": "laptop",
-      "position": [20.15, 0.885, -1.6],
+      "position": [20.15, 0.932, -1.6],
       "rotation": [0, -90, 0],
       "interact": {
         "prompt": "Use laptop",

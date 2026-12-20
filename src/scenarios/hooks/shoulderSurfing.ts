@@ -29,7 +29,7 @@ export const AWAY: [number, number][] = [
   [21.5, -1.95], // out through the pantry door
 ];
 /** The laptop screen on the bar, which Daniel looks at. */
-export const MONITOR = new Vector3(20.15, 1.0, -1.6);
+export const MONITOR = new Vector3(20.15, 1.05, -1.6);
 /** Daniel's eye position when he stands behind the stool. */
 // (A little in front of where he stands, so the camera is not inside his own head.)
 export const DANIEL_EYES = new Vector3(21.15, 1.62, -1.26);
