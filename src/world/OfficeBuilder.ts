@@ -184,8 +184,12 @@ function copyModelMaterial(holder: TransformNode, def: ObjectDef, scene: Scene):
   }
   const [width, height, depth] = def.panelSize ?? [1, 1, 1];
   const [repeatWidth, repeatHeight] = def.textureRepeat ?? [width, height];
-  // A wall runs along x or along z; whichever is longer is its length.
-  const length = Math.max(width, depth);
+  // The big faces decide the tiling. An upright wall runs along x or z
+  // (whichever is longer) and up its height. A flat panel such as a ceiling
+  // (thinner than it is wide or deep) spreads over its width and depth.
+  const isFlat = height < Math.min(width, depth);
+  const across = isFlat ? width : Math.max(width, depth);
+  const up = isFlat ? depth : height;
 
   const material = source.clone(`${def.id}_mat`);
   if (!material) {
@@ -202,8 +206,8 @@ function copyModelMaterial(holder: TransformNode, def: ObjectDef, scene: Scene):
       const tiled = texture.clone();
       tiled.wrapU = Texture.WRAP_ADDRESSMODE;
       tiled.wrapV = Texture.WRAP_ADDRESSMODE;
-      tiled.uScale = length / repeatWidth;
-      tiled.vScale = height / repeatHeight;
+      tiled.uScale = across / repeatWidth;
+      tiled.vScale = up / repeatHeight;
       textured[slot] = tiled;
     }
   }
