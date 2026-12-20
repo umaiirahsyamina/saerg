@@ -335,7 +335,7 @@
       {
         "target": "hint",
         "title": "Hints",
-        "body": "Press H for a hint. You have 3. Each one costs 30 seconds and points out one warning sign you have not found."
+        "body": "Press H for a hint. You have 2 hints each day. Each one costs 30 seconds and points out one warning sign you have not found."
       }
     ]
   },
