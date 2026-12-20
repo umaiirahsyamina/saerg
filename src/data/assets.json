@@ -565,7 +565,7 @@
       "model": "keypad",
       "nodes": "^(Security_Keypad|Button_|LED_)",
       "anchor": "center",
-      "position": [22.25, 1.3, -2.1],
+      "position": [22.25, 1.3, -2.02],
       "rotation": [0, 0, 0]
     }
   ],
