@@ -6,6 +6,13 @@
     "title": "This game needs WebGL",
     "body": "Please open this page in a recent version of Chrome, Edge or Firefox on a laptop or desktop."
   },
+  "useLaptop": {
+    "title": "Please use a laptop or desktop",
+    "paragraphs": [
+      "This game is played with a keyboard and a mouse, so it cannot be played on a phone or tablet.",
+      "Please open this same link in Chrome, Edge or Firefox on a laptop or desktop computer."
+    ]
+  },
   "common": {
     "continue": "Continue",
     "next": "Next",

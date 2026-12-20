@@ -97,6 +97,7 @@ body {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  width: max-content;
   max-width: min(520px, calc(100vw - 32px));
   text-align: center;
 }
@@ -109,6 +110,10 @@ body {
 .message-panel p {
   margin: 0;
   color: var(--text-muted);
+}
+
+.message-panel p + p {
+  margin-top: 12px;
 }
 
 /* ---------- BOOT: loading screen ---------- */

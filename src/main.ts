@@ -25,6 +25,7 @@ import { AudioManager, type SfxName } from "./audio/AudioManager";
 import { connectSfxCues } from "./audio/sfxCues";
 import { createVoicePlayer, getVoiceLine, VOICE_IDS } from "./audio/VoicePlayer";
 import { API_URL, DEBUG_FLAGS } from "./config";
+import { currentDevice, isTouchOnlyDevice } from "./core/device";
 import { Game } from "./core/Game";
 import { RULES } from "./core/rules";
 import type { DayInfo } from "./core/types";
@@ -58,7 +59,7 @@ import { showLoadingScreen } from "./ui/loadingScreen";
 import { createPauseMenu } from "./ui/pauseMenu";
 import { createScreenManager } from "./ui/screens";
 import { createSubtitleBar } from "./ui/subtitleBar";
-import { showWebGLError } from "./ui/webglError";
+import { showUseLaptop, showWebGLError } from "./ui/webglError";
 import { createAreaSwitch } from "./world/areas";
 import { createWorld } from "./world/createWorld";
 import { freezeStaticMaterials } from "./world/OfficeBuilder";
@@ -104,6 +105,14 @@ function getRequiredElement<T extends HTMLElement>(id: string): T {
 async function start(): Promise<void> {
   const canvas = getRequiredElement<HTMLCanvasElement>("game-canvas");
   const uiRoot = getRequiredElement<HTMLDivElement>("ui-root");
+
+  // Phones and tablets have no keyboard or mouse to play with (mobile is out of scope).
+  // Stop here, before any model is downloaded. ?debug=1 skips the check for testing.
+  if (isTouchOnlyDevice(currentDevice()) && !DEBUG_FLAGS.debug) {
+    console.warn("[SAERG] No mouse or trackpad found: asking for a laptop or desktop.");
+    showUseLaptop(uiRoot);
+    return;
+  }
 
   // Some browsers (or disabled graphics drivers) offer no WebGL at all (Section 8.9).
   const probe = document.createElement("canvas");
