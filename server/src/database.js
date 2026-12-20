@@ -12,7 +12,11 @@
  *   data             TEXT  the event's own fields as JSON
  *   received_at      TEXT  when the server stored it
  *
- * No IP address, browser fingerprint or name is ever stored (CLAUDE.md Section 11).
+ * The participant's name (typed on the consent screen) is in participant_code.
+ * No IP address or browser fingerprint is ever stored (CLAUDE.md Section 11).
+ *
+ * A second table, `nicknames`, holds the nicknames of players who joined the
+ * leaderboard (one per session). Scores are read from their game_end events.
  */
 import Database from "better-sqlite3";
 
@@ -46,6 +50,11 @@ export function openDatabase(path) {
       received_at      TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS events_by_session ON events (session_id, ts);
+    CREATE TABLE IF NOT EXISTS nicknames (
+      session_id TEXT PRIMARY KEY,
+      nickname   TEXT NOT NULL,
+      joined_at  TEXT NOT NULL
+    );
   `);
 
   // "OR IGNORE" skips an event whose event_id is already stored (a resend).
@@ -94,8 +103,49 @@ export function openDatabase(path) {
     ORDER BY e.session_id, e.ts, e.received_at
   `);
 
+  // ------------------------------------------------------------ leaderboard
+  /** The first full playthrough of a session: not a replay, not quit. */
+  const FIRST_GAME = `
+    SELECT session_id,
+           json_extract(data, '$.xp')       AS xp,
+           json_extract(data, '$.timeUsed') AS time_used,
+           ROW_NUMBER() OVER (PARTITION BY session_id ORDER BY ts) AS nth
+    FROM events
+    WHERE event = 'game_end' AND is_replay = 0 AND json_extract(data, '$.ending') <> 'quit'
+  `;
+
+  const hasFinishedGame = db.prepare(
+    `SELECT EXISTS (SELECT 1 FROM (${FIRST_GAME}) WHERE session_id = ?) AS finished`,
+  );
+
+  // Joining again with another nickname simply replaces the old one.
+  const upsertNickname = db.prepare(`
+    INSERT INTO nicknames (session_id, nickname, joined_at) VALUES (?, ?, ?)
+    ON CONFLICT (session_id) DO UPDATE SET nickname = excluded.nickname
+  `);
+
+  /** Every player on the board, best first. RANK() gives equal scores the same place. */
+  const rankedPlayers = db.prepare(`
+    SELECT g.session_id, n.nickname, g.xp, g.time_used,
+           RANK() OVER (ORDER BY g.xp DESC, g.time_used ASC) AS rank
+    FROM (${FIRST_GAME}) g
+    JOIN nicknames n ON n.session_id = g.session_id
+    WHERE g.nth = 1
+    ORDER BY rank, n.joined_at
+  `);
+
   return {
     insertMany,
+    /**
+     * Puts a session on the leaderboard under a nickname.
+     * @returns false if the session has no finished game yet (nothing to rank).
+     */
+    setNickname: (sessionId, nickname) => {
+      if (!hasFinishedGame.get(sessionId).finished) return false;
+      upsertNickname.run(sessionId, nickname, new Date().toISOString());
+      return true;
+    },
+    rankedPlayers: () => rankedPlayers.all(),
     allEvents: () => allEvents.all(),
     count: () => db.prepare("SELECT COUNT(*) AS n FROM events").get().n,
     close: () => db.close(),

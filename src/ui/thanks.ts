@@ -4,6 +4,7 @@
  *   - pre-quiz score next to post-quiz score
  *   - the six-habits card
  *   - "Scammed? Call your bank and NSRC 997 immediately."
+ *   - the leaderboard (ui/leaderboard.ts): join with a nickname, see your rank
  *   - Play again (no consent, no quizzes) and Close
  *
  * With ?researcher=1 in the address, a "Download session data (JSON)" button
@@ -11,6 +12,7 @@
  */
 import text from "../data/text.json";
 import { el, fill } from "./dom";
+import { createLeaderboardSection } from "./leaderboard";
 import {
   buttonRow,
   menuButton,
@@ -19,7 +21,7 @@ import {
   type ScreenBuilder,
 } from "./screenParts";
 
-export const createThanksScreen: ScreenBuilder = ({ game, session, researcher }) => {
+export const createThanksScreen: ScreenBuilder = ({ game, session, researcher, leaderboard }) => {
   const panel = screenPanel(true);
   const copy = text.thanks;
 
@@ -68,6 +70,7 @@ export const createThanksScreen: ScreenBuilder = ({ game, session, researcher })
   panel.append(
     table,
     el("p", "thanks-scammed", copy.scammed),
+    createLeaderboardSection(leaderboard),
     buttonRow(
       menuButton(copy.close, () => {
         // Browsers only let a page close a tab that it opened itself, so try,

@@ -258,3 +258,111 @@ describe("analytics API", () => {
     assert.equal((await fetch(`${base}/api/nothing`)).status, 404);
   });
 });
+
+// ------------------------------------------------------------ leaderboard
+describe("leaderboard", () => {
+  let db;
+  let server;
+  let base;
+
+  before(async () => {
+    db = openDatabase(":memory:");
+    const app = createApp({ db, allowedOrigins: [GAME_ORIGIN], adminToken: TOKEN });
+    await new Promise((resolve) => {
+      server = app.listen(0, resolve);
+    });
+    base = `http://127.0.0.1:${server.address().port}`;
+  });
+
+  after(() => {
+    server.close();
+    db.close();
+  });
+
+  const session = (n) => `cccccccc-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  /** Stores a game_end event for a session, as the game would send it. */
+  const finishGame = (n, { xp, timeUsed, ending = "escaped", isReplay = false }) =>
+    fetch(`${base}/api/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        events: [
+          makeEvent(
+            "game_end",
+            { ending, timeUsed, xp, badges: [], breaches: 0 },
+            { sessionId: session(n), participantCode: "Real Name", isReplay },
+          ),
+        ],
+      }),
+    });
+  const join = (n, nickname) =>
+    fetch(`${base}/api/leaderboard`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ sessionId: session(n), nickname }),
+    });
+  const board = async (n) =>
+    (await fetch(`${base}/api/leaderboard${n ? `?sessionId=${session(n)}` : ""}`)).json();
+
+  it("is empty at first", async () => {
+    assert.deepEqual(await board(), { top: [], you: null, total: 0 });
+  });
+
+  it("refuses to join before the game is finished, or with a bad nickname", async () => {
+    assert.equal((await join(1, "Ace")).status, 409);
+    await finishGame(1, { xp: 500, timeUsed: 700 });
+    assert.equal((await join(1, "A")).status, 400);
+    assert.equal((await join(1, "<script>")).status, 400);
+    assert.equal((await join(1, "a".repeat(21))).status, 400);
+  });
+
+  it("ranks by XP, then by least time used, and marks you", async () => {
+    await finishGame(2, { xp: 600, timeUsed: 900 });
+    await finishGame(3, { xp: 500, timeUsed: 500 });
+    await finishGame(4, { xp: 300, timeUsed: 100 });
+    assert.equal((await join(1, "  Ace   Pilot ")).status, 200);
+    await join(2, "Top");
+    await join(3, "Quick");
+    const result = await (await join(4, "Last")).json();
+
+    assert.deepEqual(
+      result.top.map((entry) => [entry.rank, entry.nickname, entry.xp, entry.timeUsed]),
+      [
+        [1, "Top", 600, 900],
+        [2, "Quick", 500, 500],
+        [3, "Ace Pilot", 500, 700],
+        [4, "Last", 300, 100],
+      ],
+    );
+    assert.equal(result.total, 4);
+    assert.deepEqual(result.you, {
+      rank: 4,
+      nickname: "Last",
+      xp: 300,
+      timeUsed: 100,
+      isYou: true,
+    });
+  });
+
+  it("never sends out names or session IDs", async () => {
+    const text = JSON.stringify(await board(2));
+    assert.doesNotMatch(text, /Real Name/);
+    assert.doesNotMatch(text, /cccccccc/);
+  });
+
+  it("counts only the first full game: replays and quits are left out", async () => {
+    await finishGame(2, { xp: 0, timeUsed: 1, isReplay: true });
+    await finishGame(5, { xp: 600, timeUsed: 1, ending: "quit" });
+    assert.equal((await join(5, "Quitter")).status, 409);
+    const result = await board(2);
+    assert.equal(result.you.xp, 600);
+    assert.equal(result.total, 4);
+  });
+
+  it("lets a player change their nickname", async () => {
+    await join(4, "Renamed");
+    const result = await board(4);
+    assert.equal(result.you.nickname, "Renamed");
+    assert.equal(result.total, 4);
+  });
+});

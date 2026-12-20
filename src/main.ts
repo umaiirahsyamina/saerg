@@ -19,6 +19,7 @@ import "./styles/screens.css";
 import "./styles/scenarios.css";
 import "./styles/finale.css";
 import { AnalyticsClient } from "./analytics/AnalyticsClient";
+import { LeaderboardClient } from "./analytics/LeaderboardClient";
 import { connectAnalytics, downloadJson } from "./analytics/connectAnalytics";
 import { AudioManager, type SfxName } from "./audio/AudioManager";
 import { connectSfxCues } from "./audio/sfxCues";
@@ -228,6 +229,14 @@ async function start(): Promise<void> {
     session,
     unlockAudio: () => audio.unlock(),
     playVoice: (voiceId) => void voice.play(voiceId),
+    // The leaderboard on the THANKS screen. Scores come from the server's stored
+    // game_end events; the browser only sends the nickname.
+    leaderboard: new LeaderboardClient({
+      apiUrl: API_URL,
+      fetch: (input, init) => window.fetch(input, init),
+      sessionId: () => session.sessionId,
+      deliverEvents: () => analytics.flush(),
+    }),
     researcher: DEBUG_FLAGS.researcher
       ? {
           unsentCount: () => analytics.unsent.length,

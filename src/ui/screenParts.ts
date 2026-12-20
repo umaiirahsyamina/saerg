@@ -2,6 +2,7 @@
  * screenParts.ts — small building blocks shared by the full-page screens
  * (consent, title, quiz, ending, feedback, thanks), so they all look alike.
  */
+import type { LeaderboardClient } from "../analytics/LeaderboardClient";
 import type { Game } from "../core/Game";
 import type { Session } from "../core/Session";
 import text from "../data/text.json";
@@ -20,6 +21,8 @@ export interface ScreenContext {
    * download this computer's session data, and how many events are still unsent.
    */
   researcher?: { download: () => void; unsentCount: () => number };
+  /** The public leaderboard on the THANKS screen (needs the analytics server). */
+  leaderboard?: LeaderboardClient;
 }
 
 /** A function that builds one screen and returns its root element. */

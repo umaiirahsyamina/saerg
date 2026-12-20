@@ -4,6 +4,8 @@
  *   POST /api/events      the game sends a batch of events: { "events": [ ... ] }
  *   GET  /api/export.csv  the researcher downloads every event (needs ADMIN_TOKEN)
  *   GET  /api/health      "is the server up?"
+ *   GET  /api/leaderboard?sessionId=…   the top players (and "you", if that session is on it)
+ *   POST /api/leaderboard { sessionId, nickname }   join the leaderboard after finishing
  *
  * Built as a function that receives its database and settings, so the tests
  * can run it against a temporary in-memory database.
@@ -14,6 +16,7 @@ import express from "express";
 
 import { eventsToCsv } from "./csv.js";
 import { validateEvent } from "./events.js";
+import { boardFromRows, cleanNickname, isValidNickname } from "./leaderboard.js";
 
 /** Most events in one request. The game sends one batch every 5 seconds. */
 const MAX_BATCH = 200;
@@ -118,6 +121,34 @@ export function createApp({ db, allowedOrigins, adminToken }) {
       console.warn(`[analytics] Rejected ${rejected.length} event(s):`, rejected.slice(0, 5));
     }
     response.json({ received: events.length, stored, duplicates: valid.length - stored, rejected });
+  });
+
+  // ------------------------------------------------------------- leaderboard
+  /** Session IDs are random UUIDs: letters, digits and hyphens. */
+  const SESSION_ID = /^[A-Za-z0-9-]{8,64}$/;
+
+  app.get("/api/leaderboard", (request, response) => {
+    const sessionId = typeof request.query.sessionId === "string" ? request.query.sessionId : "";
+    response.set("Cache-Control", "no-store");
+    response.json(boardFromRows(db.rankedPlayers(), SESSION_ID.test(sessionId) ? sessionId : ""));
+  });
+
+  app.post("/api/leaderboard", (request, response) => {
+    const { sessionId, nickname } = request.body ?? {};
+    if (typeof sessionId !== "string" || !SESSION_ID.test(sessionId)) {
+      response.status(400).json({ error: "bad sessionId" });
+      return;
+    }
+    if (!isValidNickname(nickname)) {
+      response.status(400).json({ error: "bad nickname" });
+      return;
+    }
+    // The score comes from this session's stored game_end event, never from the request.
+    if (!db.setNickname(sessionId, cleanNickname(nickname))) {
+      response.status(409).json({ error: "no finished game for this session yet" });
+      return;
+    }
+    response.json(boardFromRows(db.rankedPlayers(), sessionId));
   });
 
   // ------------------------------------------------------------------ export

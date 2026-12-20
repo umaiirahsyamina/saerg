@@ -190,6 +190,19 @@ or, without putting the token in the address:
 curl -H "Authorization: Bearer YOUR_ADMIN_TOKEN" -o events.csv http://localhost:3000/api/export.csv
 ```
 
+### Leaderboard
+
+The THANKS screen shows a leaderboard of players who chose to join it with a nickname
+(their real name is never shown). It needs this server: until `VITE_API_URL` points at it,
+the section says the leaderboard is not available.
+
+- `GET /api/leaderboard?sessionId=…` returns the top 10 (nickname, XP, time used) and, if that
+  session joined, its own place.
+- `POST /api/leaderboard` with `{ "sessionId": "…", "nickname": "…" }` joins the board.
+- The score is never sent by the browser: the server reads the session's own stored `game_end`
+  event (the first full playthrough; replays and quits don't count). Ranking: most XP, then
+  least time used. Nicknames are kept in their own `nicknames` table in the same database.
+
 The CSV has one row per event. Useful columns:
 
 | Column                                     | Meaning                                                                |

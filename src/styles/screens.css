@@ -456,6 +456,76 @@ textarea.field-input {
   text-align: center;
 }
 
+/* ---------- Leaderboard (THANKS screen) ---------- */
+.leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.leaderboard-title {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.leaderboard-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-form .screen-text {
+  margin: 0;
+}
+
+.leaderboard-form .menu-button {
+  align-self: flex-start;
+}
+
+.leaderboard-status:empty {
+  display: none;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard-table th,
+.leaderboard-table td {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  text-align: left;
+}
+
+.leaderboard-table thead th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.leaderboard-table tbody th {
+  width: 3em;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+/* Your own row: an amber edge and label, so it is not shown by colour alone. */
+.leaderboard-table tr.is-you {
+  background: rgb(242 169 59 / 10%);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.leaderboard-you {
+  color: var(--accent);
+  font-weight: 700;
+}
+
 /* ---------- In-game panels ---------- */
 .overlay-root {
   position: absolute;

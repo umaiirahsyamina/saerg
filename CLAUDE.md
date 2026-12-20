@@ -589,6 +589,7 @@ Every event also carries `sessionId`, `participantCode`, `ts` and `isReplay`.
 - `POST /api/events`: validate the shape, insert rows.
 - `GET /api/export.csv`: protected by an `ADMIN_TOKEN` environment variable. One row per event.
 - `GET /api/health`.
+- `GET /api/leaderboard?sessionId=…` and `POST /api/leaderboard { sessionId, nickname }` (added Dec 2026, see below).
 - CORS allows only my GitHub Pages origin (from `.env`) and localhost.
 - Include a README section on running it locally and deploying to a free Node host. **Don't deploy it yourself.**
 
@@ -622,4 +623,6 @@ Do one at a time. Each ends with:
 
 ## 13. Out of scope
 
-Don't build these unless I ask: multiplayer, leaderboards, accounts or login, an admin dashboard (CSV export is enough), mobile/touch controls, procedural or random scenarios, or languages other than English.
+**Leaderboard (added Dec 2026 at my request):** on the THANKS screen only (after both quizzes and the survey, so it cannot affect them). Players may join with a nickname (2–20 characters; never their real name) or stay off the board. Ranked by total XP, then least time used, from the server's stored `game_end` of each session's first full playthrough (replays and quits don't count). The browser never sends a score. Needs the analytics server; without it the section says "not available".
+
+Don't build these unless I ask: multiplayer, accounts or login, an admin dashboard (CSV export is enough), mobile/touch controls, procedural or random scenarios, or languages other than English.
