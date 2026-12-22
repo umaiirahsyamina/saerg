@@ -44,7 +44,28 @@
     "title": "Day One at Nexora",
     "tagline": "Your first days as an intern. Day 1: at 5:00 pm the office locks down. Day 2: a lunch-break drill in the pantry. Pass three security checks each day to earn the code.",
     "start": "Start security briefing",
-    "howToPlay": "How to play"
+    "howToPlay": "How to play",
+    "length": "About 35 minutes",
+    "subtitle": "A social engineering escape room",
+    "stepsHeading": "How to escape",
+    "steps": [
+      "Spot what is wrong with each message, call or visitor",
+      "Handle it safely to earn one digit of the exit code",
+      "Day 1: type the code at the office exit",
+      "Day 2: type the code on your laptop in the pantry",
+      "Finish each day before its 10-minute timer runs out"
+    ],
+    "controlsHeading": "Quick controls",
+    "controls": [
+      { "key": "WASD", "action": "Move" },
+      { "key": "Mouse", "action": "Look around" },
+      { "key": "E / Click", "action": "Interact" },
+      { "key": "I", "action": "Inspect a screen" },
+      { "key": "H", "action": "Hint" },
+      { "key": "Tab", "action": "Progress" },
+      { "key": "Esc", "action": "Pause" }
+    ],
+    "next": "Next: a short first-day security check of 12 questions."
   },
   "howToPlay": {
     "title": "How to play",

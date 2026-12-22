@@ -64,6 +64,7 @@ import { createAreaSwitch } from "./world/areas";
 import { createWorld } from "./world/createWorld";
 import { freezeStaticMaterials } from "./world/OfficeBuilder";
 import { ResolutionGovernor } from "./world/ResolutionGovernor";
+import { startTitleView } from "./world/titleView";
 
 /** How long the next scenario's object pulses after it becomes the objective. */
 const TARGET_GLOW_MS = 15000;
@@ -564,8 +565,13 @@ async function start(): Promise<void> {
   });
   game.events.on("timerWarning", () => announce(text.pa.threeMinutes));
 
+  /** Stops the slow camera pan behind the title screen (see titleView.ts). */
+  let stopTitleView: (() => void) | undefined;
+
   game.events.on("stateChanged", ({ to }) => {
     // Tidy up whatever belonged to the state we are leaving.
+    stopTitleView?.();
+    stopTitleView = undefined;
     if (to !== "LOCKDOWN") {
       resetScenarios(); // e.g. the timer ran out while a panel was open
       world.interactables.setGlowing([]);
@@ -582,6 +588,15 @@ async function start(): Promise<void> {
     updateIdleNudge();
 
     switch (to) {
+      case "TITLE": {
+        // The office shows through the title screen, with the normal lights on.
+        areas.show("office");
+        sequences.setLockdownLook(false, 0);
+        const reduceMotion =
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+        stopTitleView = startTitleView(world.scene, world.player, reduceMotion);
+        break;
+      }
       case "INTRO":
         // The player will find themselves here when the intro ends.
         areas.show("office");

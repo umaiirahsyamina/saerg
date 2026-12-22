@@ -32,6 +32,9 @@ const BUILDERS: Partial<Record<GameStateName, ScreenBuilder>> = {
   THANKS: createThanksScreen,
 };
 
+/** Screens drawn as a card over the 3D office instead of a plain background. */
+const OVER_THE_SCENE: ReadonlySet<GameStateName> = new Set<GameStateName>(["TITLE"]);
+
 export interface ScreenManager {
   /** Show the screen for a state, or hide the screen layer if the state has none. */
   show(state: GameStateName): void;
@@ -53,6 +56,7 @@ export function createScreenManager(uiRoot: HTMLElement, context: ScreenContext)
       const build = BUILDERS[state];
       layer.replaceChildren();
       layer.hidden = !build;
+      layer.classList.toggle("screen-layer-scene", OVER_THE_SCENE.has(state));
       if (!build) {
         return;
       }

@@ -743,3 +743,137 @@ textarea.field-input {
   padding-top: 12px;
   border-top: 1px dashed var(--border-strong);
 }
+
+/* ---------- Title screen: a card over the 3D office ---------- */
+
+/* The office shows through, darkened so the card stays easy to read. */
+.screen-layer.screen-layer-scene {
+  background: rgba(15, 20, 25, 0.55);
+}
+
+/* The panel is almost opaque, so the text keeps full contrast. */
+.screen-layer-scene .screen {
+  background: rgba(26, 33, 41, 0.96);
+}
+
+.title-card {
+  padding: 36px 40px;
+  border-radius: 12px;
+  gap: 14px;
+}
+
+.title-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.title-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.title-card .title-name {
+  font-size: 3rem;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.title-subtitle {
+  margin: -6px 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.title-info {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  padding: 18px 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.title-info-heading {
+  margin: 0 0 10px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.title-steps {
+  margin: 0;
+  padding-left: 1.3em;
+  display: grid;
+  gap: 6px;
+  line-height: 1.4;
+}
+
+.title-controls {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+}
+
+.title-controls dt {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.title-controls dd {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.title-card .screen-buttons .menu-button {
+  min-height: 56px;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+/* The main action: filled amber with dark text (contrast about 9:1). */
+.menu-button-main {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.menu-button-main:hover {
+  background: #f5b95c;
+}
+
+.menu-button-outline {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.menu-button-outline:hover {
+  background: rgba(242, 169, 59, 0.08);
+}
+
+.title-next {
+  margin: 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+  .title-info {
+    grid-template-columns: 1fr;
+  }
+}
