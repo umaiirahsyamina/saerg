@@ -1,12 +1,16 @@
 /**
  * exitKeypad.ts — the last step of each day:
  *
- *   Day 1: the keypad by the office exit door: the player types the 3-digit code.
- *   Day 2: the pantry laptop (CLAUDE.md Section 8.7, "Then"):
- *     1. the password types itself in as masked dots (the player never types one),
- *     2. the player enters the 3-digit door code (the earned digits are on the HUD),
- *   3. a wrong code shakes the field and can be retried,
- *   4. the correct code starts the exit sequence.
+ *   Day 1: the keypad by the office exit door.
+ *   Day 2: the keypad by the pantry door (changed Dec 2026; it used to be the laptop).
+ *
+ *   1. the player enters the 3-digit code (the earned digits are on the HUD),
+ *   2. a wrong code shakes the field and can be retried,
+ *   3. the correct code starts the exit sequence.
+ *
+ * The `login` option still supports typing the code on a laptop (the password
+ * types itself in as masked dots first), in case a day's exitObjectId in
+ * scenarios.json is set back to the laptop of its last scenario.
  *
  * The digits can be entered with the on-screen buttons or the keyboard
  * (0–9, Backspace, Enter).

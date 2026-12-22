@@ -113,7 +113,7 @@ function expectedXp(outcome: Outcome, isRetry: boolean): number {
 function thenAfterDigit(scenario: ScenarioDef): string {
   if (scenario.order === dayLength(scenario)) {
     return scenario.day === 2
-      ? "Door code keypad opens on the laptop"
+      ? "Go to the pantry door keypad (it glows)"
       : "Go to the exit keypad (it glows)";
   }
   return `Clue; Day ${scenario.day ?? 1} objective ${scenario.order + 1} / ${dayLength(scenario)}`;

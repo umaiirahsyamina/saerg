@@ -6,7 +6,7 @@
     "Options are shown in the order written here. Do not reorder them so that the safe answer is always in the same place.",
     "redFlags[].anchor is the id of the overlay element that reveals the flag when hovered in inspect mode.",
     "Text marked DRAFT, and the following, were written by the developer and not taken from the specification: objectiveText (except scenario 4), the HR and Aina emails, the lines of every consequence sequence, the consequence messages of scenarios 3 to 6, the observation lines, the things the player says, and the clue of scenario 4.",
-    "The game is played over two days (CLAUDE.md Section 6A): \"days\" lists them, and each scenario's \"day\" and \"order\" give its place. Day 1 (office): phishing, baiting, tailgating. Day 2 (pantry): smishing, vishing, shoulder surfing. exitObjectId is where the day's code is typed."
+    "The game is played over two days (CLAUDE.md Section 6A): \"days\" lists them, and each scenario's \"day\" and \"order\" give its place. Day 1 (office): phishing, baiting, tailgating. Day 2 (pantry): smishing, vishing, shoulder surfing. exitObjectId is where the day's code is typed: Day 1 the keypad by the office exit, Day 2 the keypad by the pantry door."
   ],
   "days": [
     {
@@ -19,7 +19,7 @@
       "day": 2,
       "title": "Lunch break",
       "place": "Pantry",
-      "exitObjectId": "pantryLaptop"
+      "exitObjectId": "pantryKeypad"
     }
   ],
   "scenarios": [
@@ -995,7 +995,7 @@
         }
       },
       "clue": {
-        "text": "As you put the phone down, someone walks into the pantry and comes up behind you. The pantry door will only open once you log in on your laptop and enter the code."
+        "text": "As you put the phone down, someone walks into the pantry and comes up behind you. Log in on your laptop to finish today's checks."
       },
       "debrief": {
         "lesson": "Police and Bank Negara never ask you to transfer money or share a TAC over the phone.",
@@ -1010,7 +1010,7 @@
       "digit": 6,
       "badge": "Screen Shield",
       "locationObjectId": "pantryLaptop",
-      "objectiveText": "Unlock the pantry door: log in on your laptop and enter the code",
+      "objectiveText": "Log in on your laptop",
       "objectiveTextStatus": "DRAFT",
       "redFlags": [
         {

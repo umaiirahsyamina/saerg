@@ -14,6 +14,8 @@
  * strangely the original model file was centred or scaled.
  */
 import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";
+import type { Material } from "@babylonjs/core/Materials/material";
+import { Color3 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
 import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture";
@@ -155,6 +157,10 @@ function placeModel(def: ObjectDef, library: ModelLibrary, scene: Scene): Placed
   }
   applyPlacement(holder, def);
 
+  if (def.materialTints) {
+    tintMaterials(def, scene);
+  }
+
   if (def.doubleSided) {
     for (const mesh of meshes) {
       if (mesh.material) {
@@ -164,6 +170,32 @@ function placeModel(def: ObjectDef, library: ModelLibrary, scene: Scene): Placed
   }
 
   return { id: def.id, def, root: holder, meshes, animationGroups: copy.animationGroups };
+}
+
+/** The colour slot of a material: albedoColor (glTF / PBR) or diffuseColor (standard). */
+type Colourable = { albedoColor?: Color3; diffuseColor?: Color3 };
+
+/** Sets a material's base colour, which is multiplied with its texture. */
+function setBaseColour(material: Material, hex: string): void {
+  const colourable = material as unknown as Colourable;
+  const colour = Color3.FromHexString(hex);
+  if (colourable.albedoColor) {
+    colourable.albedoColor = colour;
+  } else if (colourable.diffuseColor) {
+    colourable.diffuseColor = colour;
+  }
+}
+
+/** Applies a model's `materialTints` (e.g. darker pantry walls). */
+function tintMaterials(def: ObjectDef, scene: Scene): void {
+  for (const [name, hex] of Object.entries(def.materialTints ?? {})) {
+    const material = scene.getMaterialByName(name);
+    if (material) {
+      setBaseColour(material, hex);
+    } else {
+      console.warn(`[OfficeBuilder] ${def.id}: no material "${name}" to tint.`);
+    }
+  }
 }
 
 /**
@@ -210,6 +242,9 @@ function copyModelMaterial(holder: TransformNode, def: ObjectDef, scene: Scene):
       tiled.vScale = up / repeatHeight;
       textured[slot] = tiled;
     }
+  }
+  if (def.tint) {
+    setBaseColour(material, def.tint);
   }
   for (const mesh of holder.getChildMeshes(false)) {
     mesh.material = material;

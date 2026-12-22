@@ -143,7 +143,7 @@ describe("assets.json", () => {
     const withPrompt = new Set(
       assets.objects.filter((item) => item.interact).map((item) => item.id),
     );
-    for (const id of ["pantryPhone", "pantryLaptop", "exitKeypad"]) {
+    for (const id of ["pantryPhone", "pantryLaptop", "exitKeypad", "pantryKeypad"]) {
       expect(withPrompt.has(id), id).toBe(true);
     }
   });

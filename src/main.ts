@@ -678,8 +678,9 @@ async function start(): Promise<void> {
         // The runner is still closing its panels, so open the keypad just after.
         window.setTimeout(openKeypad, 0);
       } else {
-        // Day 1: walk to the keypad by the exit door.
-        hud.showNotice(text.hud.exitCodeNotice, INSTRUCTION_SECONDS);
+        // Walk to the keypad: by the exit door (Day 1) or by the pantry door (Day 2).
+        const notice = game.dayIndex === 0 ? text.hud.exitCodeNotice : text.hud.exitCodeNoticeDay2;
+        hud.showNotice(notice, INSTRUCTION_SECONDS);
       }
     } else {
       world.interactables.setGlowing([]);

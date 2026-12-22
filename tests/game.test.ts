@@ -224,14 +224,15 @@ describe("Game: days", () => {
     expect(game.checkInteraction("exitKeypad")).toBe("current");
   });
 
-  it("the Day 2 code is typed on the pantry laptop", () => {
+  it("the Day 2 code is typed on the keypad by the pantry door", () => {
     const game = gameInLockdown();
     playDay(game, "safe", DAY1_CODE);
     goToDay2(game);
     for (let i = 0; i < 3; i++) {
       completeScenario(game, "safe");
     }
-    expect(game.checkInteraction("pantryLaptop")).toBe("current");
+    expect(game.checkInteraction("pantryKeypad")).toBe("current");
+    expect(game.checkInteraction("pantryLaptop")).toBe("none");
     expect(game.submitExitCode(DAY1_CODE)).toBe(false);
     expect(game.submitExitCode(DAY2_CODE)).toBe(true);
   });

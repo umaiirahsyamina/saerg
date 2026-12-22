@@ -188,7 +188,7 @@ The game is now played over **two days of three scenarios each**. The scenario c
 | 1 · Lockdown (5:00 pm) | Office | 1 | Phishing | `laptop` | 4 | `exitKeypad` by the exit door: **4 9 3** |
 | | | 2 | Baiting | `usbDrive` | 9 | |
 | | | 3 | Tailgating | `badgeReader` | 3 | |
-| 2 · Lunch break (12:30 pm, next day) | Pantry | 1 | Smishing | `pantryPhone` | 7 | `pantryLaptop` after logging in: **7 1 6** |
+| 2 · Lunch break (12:30 pm, next day) | Pantry | 1 | Smishing | `pantryPhone` | 7 | `pantryKeypad` by the pantry door: **7 1 6** |
 | | | 2 | Vishing | `pantryPhone` | 1 | |
 | | | 3 | Shoulder surfing | `pantryLaptop` | 6 | |
 
@@ -198,7 +198,7 @@ The game is now played over **two days of three scenarios each**. The scenario c
 - A failed Day 1 (Breach Meter full or 00:00) goes `FAILED → DAY_BREAK` and **still continues to Day 2**, so every participant meets all six attacks (keeps the pre/post quiz comparison fair).
 - `DAY_BREAK`: "Day 1 complete" (or "Day 1: lockdown failed") screen with the day's time, XP, breaches and breached attacks, then **Continue to Day 2**.
 - `DAY_INTRO`: about 10 s, Skip button. The player sits on a stool at the pantry breakfast bar; the lights turn red; PA subtitles: "Follow-up security drill in effect. The pantry door is locked…" and "IT reminder: attackers are targeting staff phones today." No new voice recordings.
-- Day 1 ends at the exit keypad (the security radio says where); Day 2 ends on the laptop that the shoulder-surfing scenario already opened.
+- Day 1 ends at the exit keypad (the security radio says where); Day 2 ends at the keypad by the pantry door (the IT notice says where), after the shoulder-surfing scenario's laptop login. *(Changed Dec 2026 at my request; it was the laptop.)*
 - Clue changes: phishing → printer ("attackers may also leave things around the office tonight…"); tailgating has no clue (last of Day 1); vishing → Daniel walks into the pantry.
 
 **Endings over both days:** Clean Escape = both days escaped with 0 breaches. Escaped = both days escaped, some breaches. Lockdown Failed = **either** day failed. Speed Escaper = more than **4:00** left on **both** days. Reporter = safe first try in all 6. Aina's voicemail plays after Day 2. The ending screen adds one line per day.

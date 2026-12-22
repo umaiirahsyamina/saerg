@@ -52,7 +52,7 @@
       "Spot what is wrong with each message, call or visitor",
       "Handle it safely to earn one digit of the exit code",
       "Day 1: type the code at the office exit",
-      "Day 2: type the code on your laptop in the pantry",
+      "Day 2: type the code at the pantry door",
       "Finish each day before its 10-minute timer runs out"
     ],
     "controlsHeading": "Quick controls",
@@ -72,7 +72,7 @@
     "sections": [
       {
         "heading": "Goal",
-        "body": "The game has two days with three attacks each. Each time you handle an attack, the system releases one digit of a 3-digit code. Day 1: type the code on the keypad by the office exit. Day 2: type it on your laptop in the pantry."
+        "body": "The game has two days with three attacks each. Each time you handle an attack, the system releases one digit of a 3-digit code. Day 1: type the code on the keypad by the office exit. Day 2: type it on the keypad by the pantry door."
       },
       {
         "heading": "Three outcomes",
@@ -129,8 +129,9 @@
     "badgeMissed": "Missed",
     "bonusBadgeNote": "Awarded when you escape",
     "dayLabel": "Day {day} · {title}",
-    "exitCodeObjectiveDay2": "Type the door code on your laptop",
-    "exitCodeNotice": "Security radio: thanks, all of today's checks are done. Enter the exit code on the keypad by the exit door."
+    "exitCodeObjectiveDay2": "Type the door code on the keypad by the pantry door",
+    "exitCodeNotice": "Security radio: thanks, all of today's checks are done. Enter the exit code on the keypad by the exit door.",
+    "exitCodeNoticeDay2": "IT: thanks, all of today's checks are done. Enter the door code on the keypad by the pantry door."
   },
   "pa": {
     "speaker": "PA",

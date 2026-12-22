@@ -76,6 +76,11 @@ export interface ObjectDef {
   area?: "office" | "pantry";
   /** Draw both sides of every surface (for models whose walls were made to be seen from outside). */
   doubleSided?: boolean;
+  /**
+   * Colours multiplied into some of the model's materials, by material name,
+   * e.g. { "img1_1": "#8A7E72" } makes the pantry plaster walls darker.
+   */
+  materialTints?: Record<string, string>;
 
   // ---- Behaviour ----
   /** The player cannot walk through it. */
@@ -103,6 +108,8 @@ export interface ObjectDef {
    * Falls back to `color` if no material has that name.
    */
   materialFrom?: string;
+  /** Colour multiplied into the copied material (e.g. "#FFFFFF" keeps it as the model had it). */
+  tint?: string;
   /** [width, height] in metres covered by one repeat of that material's texture. */
   textureRepeat?: [number, number];
 
