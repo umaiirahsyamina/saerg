@@ -22,6 +22,7 @@
  *   click:SELECTOR     click a page element, e.g. click:.debrief .menu-button (waits until it can be clicked)
  *   key:CODE           press a key, e.g. key:Digit2 or key:KeyI
  *   wait:MILLISECONDS  pause the script
+ *   cam:X Z LX LY LZ   put the player at (X, Z) looking at (LX, LY, LZ), mid-script
  *   progress · pause   open the Tab panel / the pause menu
  *   probe              note which element is under the middle of the screen (body data-probe)
  *   voice:ID           play one voice line with its subtitle, e.g. voice:RAH_02
@@ -78,6 +79,8 @@ export interface DebugPanelOptions {
   toggleProgress: () => void;
   /** Turn "pause when the mouse is released" on or off. */
   setAutoPause: (enabled: boolean) => void;
+  /** Puts the player at floor point (x, z), looking at (lookX, lookY, lookZ). */
+  placePlayer: (values: number[]) => void;
   /** Play a scenario's animated consequence on its own (Milestone 10). */
   playConsequence: (scenarioId: string) => void;
 }
@@ -259,6 +262,9 @@ export function createDebugPanel(
         }, `element "${argument}"`);
       case "wait":
         return pause(Number(argument));
+      case "cam":
+        // Spaces, not commas, because commas separate the script's commands.
+        return options.placePlayer(argument.split(/\s+/).map(Number));
       case "key":
         // Pretends a key was pressed, e.g. key:Digit2 picks the second choice.
         return void window.dispatchEvent(new KeyboardEvent("keydown", { code: argument }));

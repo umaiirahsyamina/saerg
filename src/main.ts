@@ -734,6 +734,13 @@ async function start(): Promise<void> {
       closeDebugConsequence = null;
     };
 
+    /** Debug: puts the player at floor point (x, z), looking at (lookX, lookY, lookZ). */
+    const placePlayer = (values: number[]): void => {
+      if (values.length === 5 && values.every((value) => Number.isFinite(value))) {
+        const [x, z, lookX, lookY, lookZ] = values;
+        world.player.teleport(new Vector3(x, 0, z), new Vector3(lookX, lookY, lookZ));
+      }
+    };
     const debugPanel = createDebugPanel(uiRoot, game, {
       getWorldInfo: () => {
         const position = world.player.camera.position;
@@ -830,15 +837,12 @@ async function start(): Promise<void> {
       openPause,
       toggleProgress: () => hud.toggleProgress(),
       setAutoPause: (enabled) => (autoPause = enabled),
+      placePlayer: (values) => placePlayer(values),
     });
 
     // ?debug=1&cam=x,z,lookX,lookY,lookZ puts the player somewhere else.
     const cam = query.get("cam")?.split(",").map(Number);
-    const moveCamera = (): void => {
-      if (cam && cam.length === 5 && cam.every((value) => Number.isFinite(value))) {
-        world.player.teleport(new Vector3(cam[0], 0, cam[1]), new Vector3(cam[2], cam[3], cam[4]));
-      }
-    };
+    const moveCamera = (): void => placePlayer(cam ?? []);
     // ?debug=1&overview=1 shows the room from above (through the ceiling).
     if (query.has("overview")) {
       const overview = new FreeCamera("overviewCamera", new Vector3(0, 11, -0.01), world.scene);

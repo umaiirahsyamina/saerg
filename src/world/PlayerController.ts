@@ -52,6 +52,15 @@ export class PlayerController {
   private yaw = 0;
   /** Up/down angle in radians. Positive looks down. */
   private pitch = 0;
+  /** A smooth turn in progress (see turnTowards), or null. */
+  private turn: {
+    fromYaw: number;
+    toYaw: number;
+    fromPitch: number;
+    toPitch: number;
+    elapsed: number;
+    duration: number;
+  } | null = null;
 
   constructor(
     private readonly scene: Scene,
@@ -102,8 +111,31 @@ export class PlayerController {
     }
   }
 
+  /**
+   * Turns the player's head smoothly to look at a point, without moving them.
+   * Used when something happens beside the player while a dialogue panel has
+   * the mouse, e.g. the courier walking up to the server-room door.
+   */
+  turnTowards(target: Vector3, seconds = 0.8): void {
+    const eye = this.camera.position;
+    const direction = target.subtract(eye);
+    const toYaw = Math.atan2(direction.x, direction.z);
+    // Turn the short way round: keep the change between -180 and +180 degrees.
+    let change = toYaw - this.yaw;
+    change = Math.atan2(Math.sin(change), Math.cos(change));
+    this.turn = {
+      fromYaw: this.yaw,
+      toYaw: this.yaw + change,
+      fromPitch: this.pitch,
+      toPitch: -Math.atan2(direction.y, Math.hypot(direction.x, direction.z)),
+      elapsed: 0,
+      duration: Math.max(seconds, 0.01),
+    };
+  }
+
   /** Puts the player somewhere, looking at a point. */
   teleport(position: Vector3, lookAt: Vector3): void {
+    this.turn = null;
     this.body.position.set(position.x, this.settings.eyeHeight / 2, position.z);
     const direction = lookAt.subtract(new Vector3(position.x, this.settings.eyeHeight, position.z));
     this.yaw = Math.atan2(direction.x, direction.z);
@@ -138,6 +170,19 @@ export class PlayerController {
 
   /** Runs once per frame: move the body, then put the camera on top of it. */
   private update(): void {
+    if (this.turn) {
+      // Ease in and out, so the turn starts and stops gently.
+      const turn = this.turn;
+      // Real time, not capped like walking, so a slow computer finishes the turn on time.
+      turn.elapsed += this.scene.getEngine().getDeltaTime() / 1000;
+      const t = Math.min(turn.elapsed / turn.duration, 1);
+      const eased = t * t * (3 - 2 * t);
+      this.yaw = turn.fromYaw + (turn.toYaw - turn.fromYaw) * eased;
+      this.pitch = turn.fromPitch + (turn.toPitch - turn.fromPitch) * eased;
+      if (t >= 1) {
+        this.turn = null;
+      }
+    }
     if (this.enabled) {
       const seconds = Math.min(this.scene.getEngine().getDeltaTime() / 1000, MAX_FRAME_SECONDS);
 
