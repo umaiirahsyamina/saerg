@@ -96,6 +96,15 @@ describe("quiz.json", () => {
         }
       });
 
+      it("keeps every item short enough to read at a glance", () => {
+        for (const item of items) {
+          expect(item.question.length, item.id).toBeLessThanOrEqual(110);
+          for (const option of item.options) {
+            expect(option.length, `${item.id}: ${option}`).toBeLessThanOrEqual(60);
+          }
+        }
+      });
+
       it("does not always put the correct answer in the same position", () => {
         const positions = new Set(items.map((item) => item.answer));
         expect(positions.size).toBe(4);
