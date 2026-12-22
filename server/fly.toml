@@ -1,0 +1,41 @@
+# fly.toml — Fly.io settings for the SAERG analytics server.
+# Secrets (ADMIN_TOKEN) are NOT here: set them with `fly secrets set`.
+# See README.md, "Put the server online".
+
+# Must be unique on Fly.io. If the name is taken, change it here.
+app = "saerg-analytics"
+# Singapore, the closest region to Malaysia.
+primary_region = "sin"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Only the game on GitHub Pages (and localhost) may send events.
+  ALLOWED_ORIGIN = "https://umaiirahsyamina.github.io"
+  DB_PATH = "/data/saerg.db"
+
+# The persistent disk that holds the SQLite database.
+[mounts]
+  source = "saerg_data"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # The server sleeps when nobody is playing and wakes on the next request.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/api/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

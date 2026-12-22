@@ -1,0 +1,7 @@
+# Never copy local data, secrets or installed packages into the image.
+node_modules
+data
+*.db
+.env
+.env.*
+test

@@ -239,6 +239,41 @@ Node.js web service works. Whichever you choose:
    deploy sends events to it.
 6. Download the CSV after every lab session, so a server problem can never cost more than one day.
 
+#### Step by step on Fly.io
+
+`server/` already holds a `Dockerfile` and `fly.toml` (Singapore region, a persistent volume at
+`/data`, the database at `/data/saerg.db`). Fly.io's free plan needs a payment card on the
+account; check its current terms first. In PowerShell:
+
+```powershell
+# 1. Install the Fly command-line tool, then sign up or log in (opens the browser).
+iwr https://fly.io/install.ps1 -useb | iex
+fly auth signup            # or: fly auth login
+
+# 2. Register the app from the settings in fly.toml (do not deploy yet).
+cd server
+fly launch --copy-config --no-deploy
+#    If "saerg-analytics" is taken, pick another name; it is saved in fly.toml.
+
+# 3. Create the persistent disk for the database (1 GB is plenty).
+fly volumes create saerg_data --region sin --size 1
+
+# 4. Set the secret that unlocks the CSV export. Keep a copy somewhere safe.
+$token = node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+fly secrets set ADMIN_TOKEN=$token
+$token
+
+# 5. Deploy ONE machine: a SQLite file must never be split across two machines.
+fly deploy --ha=false
+```
+
+Then open `https://YOUR-APP.fly.dev/api/health` (it should say `{"ok":true}`) and do step 5 of the
+list above with `https://YOUR-APP.fly.dev`. To download the data:
+`https://YOUR-APP.fly.dev/api/export.csv?token=YOUR_ADMIN_TOKEN`.
+
+The server sleeps when nobody is playing and wakes on the next request, which takes a few
+seconds; the game keeps events in its queue until they are delivered.
+
 **Simplest option for a supervised lab session:** run the server on your own laptop (above) and
 the game from the same laptop with `npm run dev`. No hosting is needed, and the data never leaves
 your computer.
